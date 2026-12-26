@@ -22,6 +22,9 @@ libc = "0.2"
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+nusb = "0.2"
+
 [features]
 # tests only: also list loop devices as cards
 loop-cards = []

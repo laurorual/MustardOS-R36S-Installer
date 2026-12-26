@@ -3,6 +3,8 @@ const TEXTS = {
   en: {
     subtitle: 'for R36S and R35S', unofficial: 'Unofficial port, not supported by the MustardOS team',
     insert: 'Put the card in the reader', insertHint: 'A microSD of 8 GB or more. Keep the console\'s original card.',
+    insertPhone: 'Use a USB card reader (or a hub with one) and allow the access when Android asks. The phone\'s own card slot doesn\'t work. Refused by mistake? Unplug the reader and plug it in again.',
+    keepPhone: 'Don\'t unplug the reader and don\'t leave the app.',
     which: 'Which card?', ours: 'This card already has the system.',
     update: 'Update to {v}', updateHint: 'Your games, saves and settings stay.',
     install: 'Install {v}', installHint: 'Everything on this card will be erased.',
@@ -37,6 +39,8 @@ const TEXTS = {
   pt: {
     subtitle: 'para R36S e R35S', unofficial: 'Port não oficial, sem suporte da equipe do MustardOS',
     insert: 'Coloque o cartão no leitor', insertHint: 'Um microSD de 8 GB ou mais. Guarde o cartão original do console.',
+    insertPhone: 'Use um leitor de cartão USB (ou um hub com leitor) e permita o acesso quando o Android perguntar. O slot do próprio celular não funciona. Recusou sem querer? Tire o leitor e coloque de novo.',
+    keepPhone: 'Não tire o leitor e não saia do app.',
     which: 'Qual cartão?', ours: 'Este cartão já tem o sistema.',
     update: 'Atualizar para a {v}', updateHint: 'Seus jogos, saves e configurações ficam.',
     install: 'Instalar a {v}', installHint: 'Tudo o que está neste cartão será apagado.',

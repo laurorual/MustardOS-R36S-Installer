@@ -4,6 +4,8 @@ const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const screen_ = document.getElementById('screen');
 const lang = T === TEXTS.pt ? 'pt' : 'en';
+const phone = navigator.userAgent.includes('Android');
+if (phone) Object.assign(T, { insertHint: `${T.insertHint} ${T.insertPhone}`, keep: T.keepPhone, password: '' });
 document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
 
@@ -82,7 +84,7 @@ function home(force) {
       [T.reinstall, install], file));
 }
 async function pick() {
-  const path = await window.__TAURI__.dialog.open({ filters: [{ name: T.fileKind, extensions: ['xz'] }] });
+  const path = await window.__TAURI__.dialog.open(phone ? {} : { filters: [{ name: T.fileKind, extensions: ['xz'] }] });
   if (!path) return;
   try { S.file = await invoke('local', { path }); home(); } catch (e) { failed(e, () => home(true)); }
 }
@@ -94,7 +96,7 @@ function models(task) {
     item(T.other, '', () => others(task, choose)), links([T.back, () => home(true)]));
 }
 async function others(task, choose) {
-  draw('models', el('h2', '', T.other), el('p', 'soft', task.kind === 'model' ? T.password : T.loading));
+  draw('models', el('h2', '', T.other), el('p', 'soft', task.kind === 'model' && T.password || T.loading));
   let all;
   try {
     const v = S.release && S.release.version;
