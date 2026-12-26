@@ -1,0 +1,37 @@
+default	R36S-V12 2023-08-18 Panel 0 (R35S, the port default)	uboot-82e2a6156de9.dtb
+hl-r36h-v20-2024-05-18	HL-R36H-V20 2024-05-18	uboot-82e2a6156de9.dtb
+hl-r36h-v21-2024-11-18	HL-R36H-V21 2024-11-18	uboot-82e2a6156de9.dtb
+hl-r46h-v22-2026-03-12	HL-R46H-V22 2026-03-12	uboot-82e2a6156de9.dtb
+r36s-v12-2023-08-18-panel-4	R36S-V12 2023-08-18 Panel 4	uboot-82e2a6156de9.dtb
+r36s-v12-2023-08-18-panel-4-vfp16	R36S-V12 2023-08-18 Panel 4 (vfp 16, test)	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2503	R36S-V21 2024-12-18 2503	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2529	R36S-V21 2024-12-18 2529	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2537	R36S-V21 2024-12-18 2537	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2544	R36S-V21 2024-12-18 2544	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2547	R36S-V21 2024-12-18 2547	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2550	R36S-V21 2024-12-18 2550	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2551	R36S-V21 2024-12-18 2551	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2552	R36S-V21 2024-12-18 2552	uboot-82e2a6156de9.dtb
+r36s-v21-2024-12-18-2604	R36S-V21 2024-12-18 2604	uboot-82e2a6156de9.dtb
+r36s-v22-2024-12-18-2534	R36S-V22 2024-12-18 2534	uboot-82e2a6156de9.dtb
+r36s-v22-2024-12-18-2535	R36S-V22 2024-12-18 2535	uboot-82e2a6156de9.dtb
+r36s-v22-2024-12-18-2545	R36S-V22 2024-12-18 2545	uboot-82e2a6156de9.dtb
+r36s-v22-2024-12-18-2548	R36S-V22 2024-12-18 2548	uboot-82e2a6156de9.dtb
+r36s-v22-2024-12-18	R36S-V22 2024-12-18	uboot-82e2a6156de9.dtb
+r36s-v30-2025-18-11-2603	R36S-V30 2025-18-11 2603	uboot-82e2a6156de9.dtb
+r36s-y02-2024-12-18	R36S-Y02 2024-12-18	uboot-82e2a6156de9.dtb
+r36xx-v21-2024-12-18	R36XX-V21 2024-12-18	uboot-82e2a6156de9.dtb
+rk3326-d3	RK3326-D3	uboot-82e2a6156de9.dtb
+g80ca-mb-v12-20250422-panel-8	G80CA-MB V1.2-20250422 Panel 8 (clone)	uboot-d7cfe8a0dec0.dtb
+g80ca-mb-v12-20250422-panel-9	G80CA-MB V1.2-20250422 Panel 9 (clone)	uboot-381eceb67db3.dtb
+g80ca-mb-v12-20250423-panel-8	G80CA-MB V1.2-20250423 Panel 8 (clone)	uboot-d7cfe8a0dec0.dtb
+g80ca-mb-v12-20250423-panel-9	G80CA-MB V1.2-20250423 Panel 9 (clone)	uboot-381eceb67db3.dtb
+g80ca-mb-v13-20251212-panel-8	G80CA-MB V1.3-20251212 Panel 8 (clone)	uboot-d7cfe8a0dec0.dtb
+g80c-mb-v11-20250319-panel-8	G80C-MB V1.1-20250319 Panel 8 (clone)	uboot-97b5e017578e.dtb
+g80c-mb-v11-20250319-panel-9	G80C-MB V1.1-20250319 Panel 9 (clone)	uboot-381eceb67db3.dtb
+r36s-v12-2023-08-18-variant-1-panel-3-a	R36S-V12 2023-08-18 Variant 1 Panel 3 A (clone)	uboot-381eceb67db3.dtb
+r36s-v12-2023-08-18-variant-1-panel-8-a	R36S-V12 2023-08-18 Variant 1 Panel 8 A (clone)	uboot-3a875dddb457.dtb
+r36s-v12-2023-08-18-variant-2-panel-1	R36S-V12 2023-08-18 Variant 2 Panel 1 (clone)	uboot-6a46d129abfe.dtb
+r36s-v12-2023-08-18-variant-2-panel-1-a	R36S-V12 2023-08-18 Variant 2 Panel 1 A (clone)	uboot-6a46d129abfe.dtb
+r36s-v12-2023-08-18-variant-3-panel-3	R36S-V12 2023-08-18 Variant 3 Panel 3 (clone)	uboot-bb9397879e96.dtb
+r36s-v12-2023-08-18-variant-3-panel-a	R36S-V12 2023-08-18 Variant 3 Panel A (clone)	uboot-de0c06ac6685.dtb

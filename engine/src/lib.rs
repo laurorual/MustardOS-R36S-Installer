@@ -6,12 +6,14 @@
 //! user's games, saves and settings. An update writes p2 and nothing else.
 pub mod backup;
 pub mod card;
+pub mod catalog;
 pub mod disk;
 pub mod error;
 pub mod image;
 pub mod model;
 pub mod ops;
 pub mod release;
+pub mod system;
 pub mod version;
 
 pub use error::{Code, Error, Result};

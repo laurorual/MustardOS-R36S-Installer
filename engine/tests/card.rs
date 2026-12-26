@@ -29,7 +29,7 @@ fn mbr(disk_id: u32, p2: Span, p3: Span) -> Vec<u8> {
 }
 
 fn raw_image(version: &str) -> Vec<u8> {
-    let mut raw: Vec<u8> = (0..16 * MB).map(|i| if i < 2 * MB || i > 15 * MB { (i / 7) as u8 } else { 0 }).collect();
+    let mut raw: Vec<u8> = (0..16 * MB).map(|i| if !(2 * MB..=15 * MB).contains(&i) { (i / 7) as u8 } else { 0 }).collect();
     raw[..512].copy_from_slice(&mbr(card::DISK_ID, P2, P3));
     let mut p1 = vec![0u8; P1.len() as usize];
     fatfs::format_volume(Cursor::new(&mut p1[..]), fatfs::FormatVolumeOptions::new().volume_label(*b"MUOSDIAG   ")).unwrap();

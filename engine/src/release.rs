@@ -40,9 +40,12 @@ fn get(url: &str, from: u64) -> Result<ureq::http::Response<ureq::Body>> {
     r.call().code(Code::Network)
 }
 
+pub fn fetch_text(url: &str) -> Result<String> {
+    get(url, 0)?.body_mut().read_to_string().code(Code::Network)
+}
+
 pub fn latest(api: &str) -> Result<Release> {
-    let text = get(api, 0)?.body_mut().read_to_string().code(Code::Network)?;
-    parse(&text)
+    parse(&fetch_text(api)?)
 }
 
 pub fn parse(json: &str) -> Result<Release> {

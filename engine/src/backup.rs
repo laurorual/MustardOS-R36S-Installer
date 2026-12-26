@@ -30,8 +30,17 @@ fn no_backup(e: impl std::fmt::Display) -> Error {
 
 /// The copy in `dir`, if it came from this card.
 pub fn find(dir: &Path, key: &str) -> Option<Saved> {
+    any(dir).filter(|s| s.key == key)
+}
+
+/// The copy in `dir`, if a card of this shape (card::shape) may be its card.
+pub fn maybe(dir: &Path, shape: &str) -> Option<Saved> {
+    any(dir).filter(|s| s.key.starts_with(shape))
+}
+
+fn any(dir: &Path) -> Option<Saved> {
     let saved: Saved = serde_json::from_slice(&fs::read(dir.join(INFO)).ok()?).ok()?;
-    (saved.key == key && dir.join(DATA).is_file()).then_some(saved)
+    dir.join(DATA).is_file().then_some(saved)
 }
 
 pub fn save(card: &mut Region, state: &CardState, dir: &Path, on: &mut OnProgress) -> Result<Saved> {

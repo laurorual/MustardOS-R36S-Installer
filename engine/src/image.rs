@@ -105,6 +105,15 @@ pub struct Checked {
     pub models: Vec<Model>,
 }
 
+/// The models an image offers, without unpacking the rest.
+pub fn models(file: File) -> Result<Vec<Model>> {
+    let mut img = Image::open(file)?;
+    img.skip_to(img.layout.p1.start)?;
+    let mut p1 = vec![0u8; img.layout.p1.len() as usize];
+    img.read_exact(&mut p1)?;
+    model::list(&mut p1)
+}
+
 /// Unpacks the whole file before the card is touched.
 pub fn check(file: File, on: &mut OnProgress) -> Result<Checked> {
     let mut img = Image::open(file)?;

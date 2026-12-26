@@ -61,6 +61,19 @@ pub fn inspect(card: &mut Region) -> Result<CardState> {
     Ok(CardState { layout, version: installed_version(card, layout.p2), key: key(card, &layout)? })
 }
 
+/// The part of a key that needs no permission to read.
+pub fn shape(size: u64, p3: Span) -> String {
+    format!("{size}-{}-{}-", p3.start, p3.end)
+}
+
+/// The models the card itself offers.
+pub fn models(card: &mut Region) -> Result<Vec<crate::model::Model>> {
+    let l = Layout::read(card)?.ok_or_else(|| Error::new(Code::NotOurCard, "no MustardOS R36S partition table"))?;
+    let mut p1 = vec![0u8; l.p1.len() as usize];
+    card.read_at(l.p1.start, &mut p1)?;
+    crate::model::list(&mut p1)
+}
+
 /// Card size, p3's place and p3's volume id: changes when the card is
 /// installed again, stays through updates.
 fn key(card: &mut Region, l: &Layout) -> Result<String> {
@@ -74,7 +87,7 @@ fn key(card: &mut Region, l: &Layout) -> Result<String> {
         &head[67..71] // FAT32
     };
     let id: String = id.iter().map(|b| format!("{b:02x}")).collect();
-    Ok(format!("{}-{}-{}-{id}", card.span().end, l.p3.start, l.p3.end))
+    Ok(shape(card.span().end, l.p3) + &id)
 }
 
 /// The release name in p2's /etc/muos-port-release.
