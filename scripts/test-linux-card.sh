@@ -15,7 +15,7 @@ trap 'for p in "$loop"p*; do udisksctl unmount -b "$p" > /dev/null 2>&1 || :; do
 sleep 2
 udisksctl mount -b "${loop}p1" # as a desktop does by itself
 "$bin" list
-"$bin" list | grep -q 'ours: true'
+"$bin" list | grep -q 'ours: true' || { echo 'FAIL: the test disk is not listed as our card'; exit 1; }
 echo "== update";  "$bin" update "$dir/$n-v1.3.3.img.xz" "$loop" "$back"
 "$bin" info "$loop" | grep version -A1
 echo "== model";   "$bin" model "$loop" r36s-v12-2023-08-18-panel-4

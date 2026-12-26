@@ -69,7 +69,9 @@ fn card(all: &Objects, path: &OwnedObjectPath, ifs: &HashMap<String, Props>) -> 
     let block = ifs.get(BLOCK)?;
     let size: u64 = get(block, "Size")?;
     let id = bytes(get(block, "Device")?);
-    if ifs.contains_key(PART) || size == 0 || flag(block, "HintSystem") || flag(block, "HintIgnore") {
+    // UDisks2 calls every loop device a system one
+    let test = cfg!(feature = "loop-cards") && id.starts_with("/dev/loop");
+    if ifs.contains_key(PART) || size == 0 || flag(block, "HintIgnore") || (flag(block, "HintSystem") && !test) {
         return None;
     }
     let drive = all.get(&get::<OwnedObjectPath>(block, "Drive")?).and_then(|d| d.get(DRIVE));
@@ -78,7 +80,7 @@ fn card(all: &Objects, path: &OwnedObjectPath, ifs: &HashMap<String, Props>) -> 
         Some(d) if flag(d, "MediaRemovable") && flag(d, "MediaAvailable") && !flag(d, "Optical") => {
             format!("{} {}", text(d, "Vendor"), text(d, "Model")).trim().to_string()
         }
-        None if cfg!(feature = "loop-cards") && id.starts_with("/dev/loop") => "loop".to_string(),
+        None if test => "loop".to_string(),
         _ => return None,
     };
     let mounts = |i: &HashMap<String, Props>| -> Vec<String> {
