@@ -3,19 +3,31 @@
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const screen_ = document.getElementById('screen');
-const lang = T === TEXTS.pt ? 'pt' : 'en';
 const phone = navigator.userAgent.includes('Android');
 const windows = navigator.userAgent.includes('Windows');
-if (windows) T.password = ''; // asked once, when the app opened
-if (phone) Object.assign(T, { insertHint: T.insertPhone, keep: T.keepPhone, password: '' });
-document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
+const other = document.getElementById('language');
 
-const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, at: '', shown: '', task: null, clone: false };
+const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, at: '', shown: '', task: null, clone: false, redraw: null };
 const say = (text, v) => text.replace('{v}', v);
 const size = (b) => `${Math.round(b / 1e9)} GB`;
 // the system's own volume names mean nothing to the user
 const cardName = (c) => [size(c.size), c.labels.filter((l) => !['MUOSDIAG', 'ROOTFS', 'MUOSDATA'].includes(l)).join(', ') || c.name].filter(Boolean).join(' · ');
+
+// The system's language, until the user chooses the other one.
+let lang, T;
+function speak(l) {
+  lang = l;
+  T = { ...TEXTS[l] };
+  if (windows) T.password = ''; // asked once, when the app opened
+  if (phone) Object.assign(T, { insertHint: T.insertPhone, keep: T.keepPhone, password: '' });
+  document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
+  const next = l === 'pt' ? 'en' : 'pt';
+  other.textContent = TEXTS[next].language;
+  other.lang = next === 'pt' ? 'pt-BR' : 'en';
+  other.onclick = () => { localStorage.setItem('language', next); speak(next); S.redraw(); };
+}
+speak(localStorage.getItem('language') || (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'));
 
 function el(tag, cls, text, click) {
   const e = document.createElement(tag);
@@ -24,8 +36,11 @@ function el(tag, cls, text, click) {
   if (click) e.addEventListener('click', click);
   return e;
 }
-function draw(at, ...parts) {
-  S.at = at;
+// `redraw` shows the same screen again, in another language; without it the
+// button is hidden.
+function draw(at, redraw, ...parts) {
+  S.at = at; S.redraw = redraw;
+  other.hidden = !redraw;
   screen_.className = at === 'models' ? 'tall' : '';
   screen_.replaceChildren(...parts.filter(Boolean));
 }
@@ -62,25 +77,26 @@ function home(force) {
   const now = JSON.stringify([S.cards, S.chosen, version(), S.offline, S.previous]);
   if (S.at === 'home' && !force && now === S.shown) return;
   S.shown = now;
+  const again = () => home(true);
   const file = S.file ? [T.dropFile, () => { S.file = null; home(); }] : [T.useFile, pick];
   if (!S.cards.length) {
-    return draw('home', el('div', 'card-art empty'), el('h2', '', T.insert), el('p', 'soft', T.insertHint), links(file));
+    return draw('home', again, el('div', 'card-art empty'), el('h2', '', T.insert), el('p', 'soft', T.insertHint), links(file));
   }
   const c = S.cards.find((x) => x.id === S.chosen);
   const list = S.cards.map((x) => item(cardName(x), x.ours ? T.ours : x.labels.length ? x.name : '',
     () => { S.chosen = x.id; S.previous = null; home(); }, x.id === S.chosen));
   const top = S.cards.length > 1 ? [el('h2', '', T.which)] : [el('div', 'card-art')];
-  if (!c) return draw('home', ...top, ...list);
-  if (c.read_only) return draw('home', ...top, ...list, el('p', 'bad', T.locked));
+  if (!c) return draw('home', again, ...top, ...list);
+  if (c.read_only) return draw('home', again, ...top, ...list, el('p', 'bad', T.locked));
   const v = version();
   if (!v) {
-    return draw('home', ...top, ...list, el('p', S.offline ? 'bad' : 'soft', S.offline ? T.offline : T.looking), links(file));
+    return draw('home', again, ...top, ...list, el('p', S.offline ? 'bad' : 'soft', S.offline ? T.offline : T.looking), links(file));
   }
   const install = () => models({ kind: 'install', card: c });
   if (!c.ours) {
-    return draw('home', ...top, ...list, el('button', 'main', say(T.install, v), install), el('p', 'soft', T.installHint), links(file));
+    return draw('home', again, ...top, ...list, el('button', 'main', say(T.install, v), install), el('p', 'soft', T.installHint), links(file));
   }
-  draw('home', ...top, ...list, el('button', 'main', say(T.update, v), () => start({ kind: 'update', card: c })), el('p', 'soft', T.updateHint),
+  draw('home', again, ...top, ...list, el('button', 'main', say(T.update, v), () => start({ kind: 'update', card: c })), el('p', 'soft', T.updateHint),
     links([T.changeModel, () => models({ kind: 'model', card: c })],
       S.previous !== null && [S.previous ? say(T.previousV, S.previous) : T.previous, () => start({ kind: 'restore', card: c })],
       [T.reinstall, install], file));
@@ -94,15 +110,14 @@ async function pick() {
 // 2. The console model.
 function models(task) {
   const choose = (m) => { S.clone = m.clone; task.model = m.id; if (task.kind === 'install') erase(task); else start(task); };
-  draw('model', el('h2', '', T.model), item(T.original, T.originalHint, () => choose({ id: 'default', clone: false })),
+  draw('model', () => models(task), el('h2', '', T.model), item(T.original, T.originalHint, () => choose({ id: 'default', clone: false })),
     item(T.other, '', () => others(task, choose)), links([T.back, () => home(true)]));
 }
-async function others(task, choose) {
-  draw('models', el('h2', '', T.other), el('p', 'soft', task.kind === 'model' && T.password || T.loading));
-  let all;
+async function others(task, choose, all) {
+  if (!all) draw('models', null, el('h2', '', T.other), el('p', 'soft', task.kind === 'model' && T.password || T.loading));
   try {
     const v = S.release && S.release.version;
-    all = await invoke('models', task.kind === 'model' ? { card: task.card, version: v } : S.file ? { file: S.file.path } : { version: v });
+    all ||= await invoke('models', task.kind === 'model' ? { card: task.card, version: v } : S.file ? { file: S.file.path } : { version: v });
   } catch (e) { return failed(e, () => models(task)); }
   const box = el('div', 'list');
   const search = el('input');
@@ -115,12 +130,12 @@ async function others(task, choose) {
   };
   search.addEventListener('input', fill);
   fill();
-  draw('models', el('h2', '', T.other), search, box, links([T.back, () => models(task)]));
+  draw('models', () => others(task, choose, all), el('h2', '', T.other), search, box, links([T.back, () => models(task)]));
 }
 
 // 3. The one question.
 function erase(task) {
-  draw('erase', el('div', 'card-art'), el('h2', '', T.erase), el('p', 'soft', cardName(task.card)),
+  draw('erase', () => erase(task), el('div', 'card-art'), el('h2', '', T.erase), el('p', 'soft', cardName(task.card)),
     el('button', 'main', T.eraseYes, () => start(task)), links([T.back, () => models(task)]));
 }
 
@@ -138,7 +153,7 @@ async function start(task) {
   bar = el('i'); percent = el('p', 'percent', '0%'); stage = el('h2', '', T.prepare); hint = el('p', 'soft', T.password);
   const box = el('div', 'bar'); box.append(bar);
   cancel = links([T.cancel, () => { invoke('stop'); stage.textContent = T.stopping; cancel.style.visibility = 'hidden'; }]);
-  draw('work', stage, percent, box, hint, cancel);
+  draw('work', null, stage, percent, box, hint, cancel);
   if (!await invoke('start', { task })) home(true);
 }
 listen('progress', ({ payload: p }) => {
@@ -152,16 +167,17 @@ listen('progress', ({ payload: p }) => {
 listen('busy', () => { if (S.at === 'work') hint.textContent = T.busy; });
 
 // 5. The end.
-listen('done', () => {
+listen('done', finished);
+function finished() {
   const text = { install: T.doneInstall, update: T.doneUpdate, model: T.doneModel, restore: T.doneRestore }[S.task.kind];
   const clone = S.clone && ['install', 'model'].includes(S.task.kind);
-  draw('done', el('h2', '', T.done), el('p', 'soft', text), clone && el('p', 'soft', T.clone),
+  draw('done', finished, el('h2', '', T.done), el('p', 'soft', text), clone && el('p', 'soft', T.clone),
     windows && el('p', 'soft', T.windows), el('button', 'main', T.again, () => home(true)));
-});
+}
 listen('failed', ({ payload: e }) => { if (e.code === 'cancelled') home(true); else failed(e, () => home(true)); });
 function failed(e, next) {
   const more = el('details'); more.append(el('summary', '', T.details), el('code', '', `${e.code}: ${e.detail}`));
-  draw('failed', el('h2', '', T.failed), el('p', 'bad', T.e[e.code] || String(e.detail || e)), el('button', 'main', T.retry, next), more);
+  draw('failed', () => failed(e, next), el('h2', '', T.failed), el('p', 'bad', T.e[e.code] || String(e.detail || e)), el('button', 'main', T.retry, next), more);
 }
 
 home(true);

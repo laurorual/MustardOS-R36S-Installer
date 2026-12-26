@@ -4,6 +4,7 @@
 (() => {
   const on = {}; let cards = [], file = null;
   const mk = (id, ours, size, labels) => ({ id, name: 'Generic STORAGE DEVICE', size, labels, ours, shape: '', read_only: false });
+  localStorage.clear();
   const list = [['HL-R36H-V20 2024-05-18', 'works', 'Um R36H roda o sistema. Sem botão Menu.'], ['R36S-V12 2023-08-18 Panel 4', 'works', 'v1.3.0, kernels 4.4 e 5.10.'],
     ['R36S-V21 2024-12-18 2503', 'untested', ''], ['R36S-V30 2025-18-11 2603', 'partial', 'Tela e controles funcionam.'],
     ['R36S-V12 2023-08-18 Variant 1 Panel 3 A (clone)', 'tested', 'Nosso clone, kernel 4.4.'], ['G80C-MB V1.1-20250319 Panel 8 (clone)', 'untested', '']]
@@ -21,6 +22,7 @@
     () => click('Variant 1'),
     () => { click(T.eraseYes); setTimeout(() => on.progress({ payload: { stage: 'write', done: 50, total: 100 } }), 300); },
     () => on.done({}),
+    () => { document.getElementById('language').click(); },
     () => on.failed({ payload: { code: 'verify-failed', detail: 'read back 1f…, wrote 7a…' } }),
   ];
   scenes.forEach((s, i) => setTimeout(s, 1000 + i * 3000));

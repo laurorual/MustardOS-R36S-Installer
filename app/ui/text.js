@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 const TEXTS = {
   en: {
-    subtitle: 'for R36S and R35S', unofficial: 'Unofficial port, not supported by the MustardOS team',
+    language: 'English', subtitle: 'for R36S and R35S', unofficial: 'Unofficial port, not supported by the MustardOS team',
     insert: 'Put the card in the reader', insertHint: 'A microSD of 8 GB or more. Keep the console\'s original card.',
     insertPhone: 'A microSD of 8 GB or more, in a USB card reader. The phone\'s own slot doesn\'t work. Keep the console\'s original card.',
     keepPhone: 'Don\'t unplug the reader and don\'t leave the app.',
@@ -37,7 +37,7 @@ const TEXTS = {
     },
   },
   pt: {
-    subtitle: 'para R36S e R35S', unofficial: 'Port não oficial, sem suporte da equipe do MustardOS',
+    language: 'Português', subtitle: 'para R36S e R35S', unofficial: 'Port não oficial, sem suporte da equipe do MustardOS',
     insert: 'Coloque o cartão no leitor', insertHint: 'Um microSD de 8 GB ou mais. Guarde o cartão original do console.',
     insertPhone: 'Um microSD de 8 GB ou mais, em um leitor de cartão USB. O slot do celular não funciona. Guarde o cartão original do console.',
     keepPhone: 'Não tire o leitor e não saia do app.',
@@ -73,4 +73,3 @@ const TEXTS = {
     },
   },
 };
-const T = TEXTS[(navigator.language || 'en').toLowerCase().startsWith('pt') ? 'pt' : 'en'];
