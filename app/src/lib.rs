@@ -85,6 +85,15 @@ fn previous(app: AppHandle, card: CardInfo) -> Option<String> {
     Some(s.version.unwrap_or_default())
 }
 
+/// The version on the card, where looking needs no password (not on Linux).
+#[tauri::command(async)]
+fn installed(card: CardInfo) -> Option<String> {
+    if cfg!(target_os = "linux") || !card.ours {
+        return None;
+    }
+    card::inspect(&mut system::open_read(&card).ok()?).ok()?.version
+}
+
 #[tauri::command(async)]
 fn local(app: AppHandle, path: PathBuf) -> Result<Local> {
     image::Image::open(open(&app, &path)?)?;
@@ -158,8 +167,10 @@ fn run_task(app: &AppHandle, task: Task) -> Result<()> {
                 let name = name(app, &img);
                 ops::may_update(&checked.layout, &name, &state.layout, state.version.as_deref())?;
                 let dir = saved(app)?;
-                // after an interrupted update the good copy is the one kept
-                if state.version.is_some() || backup::find(&dir, &state.key).is_none() {
+                // the copy kept is of another version: not replaced by this
+                // same one, nor by the rest of an interrupted update
+                let new = state.version.is_some() && state.version != version::label(&name);
+                if new || backup::find(&dir, &state.key).is_none() {
                     backup::save(&mut whole, &state, &dir, &mut on)?;
                 }
             }
@@ -210,7 +221,7 @@ pub fn run() {
         }
     });
     app.manage(Job::default())
-        .invoke_handler(tauri::generate_handler![cards, latest, previous, local, models, start, stop])
+        .invoke_handler(tauri::generate_handler![cards, latest, previous, installed, local, models, start, stop])
         .run(tauri::generate_context!())
         .expect("the window can't be opened");
 }

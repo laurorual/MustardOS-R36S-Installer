@@ -7,7 +7,7 @@ const phone = navigator.userAgent.includes('Android');
 const windows = navigator.userAgent.includes('Windows');
 const other = document.getElementById('language');
 
-const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, at: '', shown: '', task: null, clone: false, redraw: null };
+const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, installed: null, looked: '', written: null, at: '', shown: '', task: null, clone: false, redraw: null };
 const say = (text, v) => text.replace('{v}', v);
 const size = (b) => `${Math.round(b / 1e9)} GB`;
 // the system's own volume names mean nothing to the user
@@ -65,6 +65,13 @@ async function watch() {
     if (!S.cards.some((c) => c.id === S.chosen)) S.chosen = S.cards.length === 1 ? S.cards[0].id : null;
     const c = S.cards.find((x) => x.id === S.chosen);
     S.previous = c && c.ours ? await invoke('previous', { card: c }) : null;
+    const card = c && c.ours ? `${c.id} ${c.shape}` : '';
+    if (card !== S.looked) {
+      // Linux can't look without a password: this app's own last write tells
+      if (S.written && S.written.id !== (c && c.id)) S.written = null;
+      S.installed = card ? await invoke('installed', { card: c }) || (S.written && S.written.version) : null;
+      S.looked = card;
+    }
     if (S.at === 'home') home();
   }
   setTimeout(watch, 1500);
@@ -74,7 +81,7 @@ async function look() {
   if (S.at === 'home') home();
 }
 function home(force) {
-  const now = JSON.stringify([S.cards, S.chosen, version(), S.offline, S.previous]);
+  const now = JSON.stringify([S.cards, S.chosen, version(), S.offline, S.previous, S.installed]);
   if (S.at === 'home' && !force && now === S.shown) return;
   S.shown = now;
   const again = () => home(true);
@@ -84,7 +91,7 @@ function home(force) {
   }
   const c = S.cards.find((x) => x.id === S.chosen);
   const list = S.cards.map((x) => item(cardName(x), x.ours ? T.ours : x.labels.length ? x.name : '',
-    () => { S.chosen = x.id; S.previous = null; home(); }, x.id === S.chosen));
+    () => { S.chosen = x.id; S.previous = null; S.installed = null; home(); }, x.id === S.chosen));
   const top = S.cards.length > 1 ? [el('h2', '', T.which)] : [el('div', 'card-art')];
   if (!c) return draw('home', again, ...top, ...list);
   if (c.read_only) return draw('home', again, ...top, ...list, el('p', 'bad', T.locked));
@@ -96,7 +103,11 @@ function home(force) {
   if (!c.ours) {
     return draw('home', again, ...top, ...list, el('button', 'main', say(T.install, v), install), el('p', 'soft', T.installHint), links(file));
   }
-  draw('home', again, ...top, ...list, el('button', 'main', say(T.update, v), () => start({ kind: 'update', card: c })), el('p', 'soft', T.updateHint),
+  const newest = el('button', 'main', T.newest);
+  newest.disabled = true;
+  const update = S.installed === v ? [newest, el('p', 'soft', say(T.newestHint, v))]
+    : [el('button', 'main', say(T.update, v), () => start({ kind: 'update', card: c })), el('p', 'soft', T.updateHint)];
+  draw('home', again, ...top, ...list, ...update,
     links([T.changeModel, () => models({ kind: 'model', card: c })],
       S.previous !== null && [S.previous ? say(T.previousV, S.previous) : T.previous, () => start({ kind: 'restore', card: c })],
       [T.reinstall, install], file));
@@ -148,7 +159,7 @@ const PARTS = {
 };
 let bar, percent, stage, hint, cancel;
 async function start(task) {
-  S.task = task;
+  S.task = task; S.looked = ''; S.installed = null; S.written = null;
   if (S.file) task.file = S.file.path;
   bar = el('i'); percent = el('p', 'percent', '0%'); stage = el('h2', '', T.prepare); hint = el('p', 'soft', T.password);
   const box = el('div', 'bar'); box.append(bar);
@@ -167,7 +178,10 @@ listen('progress', ({ payload: p }) => {
 listen('busy', () => { if (S.at === 'work') hint.textContent = T.busy; });
 
 // 5. The end.
-listen('done', finished);
+listen('done', () => {
+  if (['install', 'update'].includes(S.task.kind)) S.written = { id: S.task.card.id, version: version() };
+  finished();
+});
 function finished() {
   const text = { install: T.doneInstall, update: T.doneUpdate, model: T.doneModel, restore: T.doneRestore }[S.task.kind];
   const clone = S.clone && ['install', 'model'].includes(S.task.kind);

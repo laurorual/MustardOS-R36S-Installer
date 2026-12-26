@@ -19,6 +19,7 @@ p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .main { background: var(--mustard); color: var(--ink); font-size: 21px; font-weight: 650; border-radius: 14px; padding: 17px 20px; min-height: 62px; }
+.main:disabled { background: var(--panel); color: var(--soft); border: 1px solid var(--line); cursor: default; filter: none; }
 .main:active { filter: brightness(.92); }
 .plain { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px; }
 .link { color: var(--soft); text-decoration: underline; text-underline-offset: 4px; padding: 9px; font-size: 16px; }
