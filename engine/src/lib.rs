@@ -15,6 +15,7 @@ pub mod ops;
 pub mod release;
 pub mod scsi;
 pub mod system;
+pub mod tidy;
 pub mod version;
 
 pub use error::{Code, Error, Result};

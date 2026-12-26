@@ -12,6 +12,7 @@ import android.os.ParcelFileDescriptor
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.FileProvider
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
@@ -19,10 +20,16 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.File
 
 @InvokeArg
 class OpenArgs {
   lateinit var id: String
+}
+
+@InvokeArg
+class InstallArgs {
+  lateinit var path: String
 }
 
 @InvokeArg
@@ -71,6 +78,16 @@ class ReaderPlugin(private val activity: Activity) : Plugin(activity) {
     val fd = ParcelFileDescriptor.fromFd(connection.fileDescriptor).detachFd()
     connection.close()
     invoke.resolve(JSObject().put("fd", fd))
+  }
+
+  /** This app's update: Android shows its own question, and does the rest. */
+  @Command
+  fun install(invoke: Invoke) {
+    val apk = File(invoke.parseArgs(InstallArgs::class.java).path)
+    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", apk)
+    val ask = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+    activity.startActivity(ask.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    invoke.resolve()
   }
 
   /** While the card is written: the screen stays on and "back" does nothing. */

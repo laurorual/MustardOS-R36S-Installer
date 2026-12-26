@@ -11,12 +11,13 @@ cd "$(dirname "$0")/.."
 name=r36s-phone
 adb() { podman exec -i "$name" /opt/android/platform-tools/adb "$@"; }
 up() {
+    mkdir -p .cache/phone # the pairing stays until stop
     podman container exists "$name" || podman run -d --rm --name "$name" --network host --security-opt label=disable --userns=keep-id -v "$PWD:/src" \
-        -e HOME=/tmp -e ANDROID_ADB_SERVER_PORT=5099 localhost/r36s-installer-android sleep infinity > /dev/null
+        -e HOME=/src/.cache/phone -e ANDROID_ADB_SERVER_PORT=5099 localhost/r36s-installer-android sleep infinity > /dev/null
 }
 case ${1:-} in
 pair | connect) up; adb "$@" ;;
 adb) shift; adb "$@" ;;
-stop) podman rm -f -t 1 "$name" ;;
+stop) podman rm -f -t 1 "$name"; rm -rf .cache/phone ;;
 *) sed -n '3,9p' "$0"; exit 2 ;;
 esac

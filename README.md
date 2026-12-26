@@ -15,9 +15,12 @@ From the [latest release](https://github.com/laurorual/MustardOS-R36S-Installer/
 
 | Your device | File | How to open it |
 |---|---|---|
-| Linux PC | `…-x86_64.AppImage` | Allow it to run (file properties → Executable), then open it. It asks for your password when it writes. |
-| Windows 10 or 11 PC (experimental) | `…-windows-setup.exe` | If "Windows protected your PC" appears: More info → Run anyway. It asks for the administrator. |
-| Android phone (8 or newer) | `…-android.apk` | Allow installing from this source. You need a USB card reader: the phone's own card slot doesn't work. |
+| Linux PC | [x86_64.AppImage](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest/download/MustardOS-R36S-Installer-x86_64.AppImage) | Allow it to run (file properties → Executable), then open it. It asks for your password when it writes. |
+| Windows 10 or 11 PC (experimental) | [windows-setup.exe](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest/download/MustardOS-R36S-Installer-windows-setup.exe) | If "Windows protected your PC" appears: More info → Run anyway. It asks for the administrator. |
+| Android phone (8 or newer) | [android.apk](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest/download/MustardOS-R36S-Installer-android.apk) | Allow installing from this source. You need a USB card reader: the phone's own card slot doesn't work. |
+
+The app looks for new versions of itself when it opens and offers to update.
+The round arrow at the top looks again.
 
 ## Install
 

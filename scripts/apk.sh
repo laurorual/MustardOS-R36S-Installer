@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# The Android app: dist/MustardOS-R36S-Installer-VERSION-android.apk, for
+# The Android app: dist/MustardOS-R36S-Installer-android.apk, for
 # phones of 2017 on (64-bit ARM). Signed with KEYSTORE (password in
 # KEYSTORE_PASS), or with a throwaway test key in .cache: Android only updates
 # an app signed with the same key, so releases need the real one.
@@ -9,8 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 target=${1:-aarch64}
 v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-out=MustardOS-R36S-Installer-$v-android.apk
-[ "$target" = aarch64 ] || out=MustardOS-R36S-Installer-$v-android-$target.apk
+out=MustardOS-R36S-Installer-android.apk
+[ "$target" = aarch64 ] || out=MustardOS-R36S-Installer-android-$target.apk
 IFS=. read -r major minor patch <<< "$v"
 printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%d\n' "$v" $((major * 1000000 + minor * 1000 + patch)) > app/gen/android/app/tauri.properties
 ./android.sh cargo-tauri android build --apk --target "$target" --ci > .cache/apk.log 2>&1 || { grep -n 'error\|went wrong' -A8 .cache/apk.log | head -40; exit 1; }

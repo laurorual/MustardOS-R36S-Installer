@@ -6,8 +6,10 @@ const screen_ = document.getElementById('screen');
 const phone = navigator.userAgent.includes('Android');
 const windows = navigator.userAgent.includes('Windows');
 const other = document.getElementById('language');
+const check = document.getElementById('check');
+const note = document.getElementById('note');
 
-const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, installed: null, looked: '', written: null, at: '', shown: '', task: null, clone: false, redraw: null };
+const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, installed: null, looked: '', written: null, app: null, at: '', shown: '', task: null, clone: false, redraw: null };
 const say = (text, v) => text.replace('{v}', v);
 const size = (b) => `${Math.round(b / 1e9)} GB`;
 // the system's own volume names mean nothing to the user
@@ -19,10 +21,11 @@ function speak(l) {
   lang = l;
   T = { ...TEXTS[l] };
   if (windows) T.password = ''; // asked once, when the app opened
-  if (phone) Object.assign(T, { insertHint: T.insertPhone, keep: T.keepPhone, password: '' });
+  if (phone) Object.assign(T, { insertHint: T.insertPhone, keep: T.keepPhone, password: '', appHint: T.appHintPhone });
   document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
   const next = l === 'pt' ? 'en' : 'pt';
+  check.title = T.appCheck; check.setAttribute('aria-label', T.appCheck); note.textContent = '';
   other.textContent = TEXTS[next].language;
   other.lang = next === 'pt' ? 'pt-BR' : 'en';
   other.onclick = () => { localStorage.setItem('language', next); speak(next); S.redraw(); };
@@ -40,7 +43,9 @@ function el(tag, cls, text, click) {
 // button is hidden.
 function draw(at, redraw, ...parts) {
   S.at = at; S.redraw = redraw;
-  other.hidden = !redraw;
+  other.hidden = !redraw; check.hidden = at !== 'home';
+  if (at !== 'home') note.textContent = '';
+  else if (S.app) parts.unshift(el('button', 'plain app', say(T.appUpdate, S.app), () => start({ kind: 'app' })));
   screen_.className = at === 'models' ? 'tall' : '';
   screen_.replaceChildren(...parts.filter(Boolean));
 }
@@ -81,7 +86,7 @@ async function look() {
   if (S.at === 'home') home();
 }
 function home(force) {
-  const now = JSON.stringify([S.cards, S.chosen, version(), S.offline, S.previous, S.installed]);
+  const now = JSON.stringify([S.cards, S.chosen, version(), S.offline, S.previous, S.installed, S.app]);
   if (S.at === 'home' && !force && now === S.shown) return;
   S.shown = now;
   const again = () => home(true);
@@ -156,12 +161,13 @@ const PARTS = {
   update: { download: [0, 40], check: [40, 48], backup: [48, 62], write: [62, 84], verify: [84, 100] },
   model: { write: [0, 50], verify: [50, 100] },
   restore: { check: [0, 15], write: [15, 65], verify: [65, 100] },
+  app: { download: [0, 95], check: [95, 100] },
 };
 let bar, percent, stage, hint, cancel;
 async function start(task) {
   S.task = task; S.looked = ''; S.installed = null; S.written = null;
   if (S.file) task.file = S.file.path;
-  bar = el('i'); percent = el('p', 'percent', '0%'); stage = el('h2', '', T.prepare); hint = el('p', 'soft', T.password);
+  bar = el('i'); percent = el('p', 'percent', '0%'); stage = el('h2', '', T.prepare); hint = el('p', 'soft', task.kind === 'app' ? T.appHint : T.password);
   const box = el('div', 'bar'); box.append(bar);
   cancel = links([T.cancel, () => { invoke('stop'); stage.textContent = T.stopping; cancel.style.visibility = 'hidden'; }]);
   draw('work', null, stage, percent, box, hint, cancel);
@@ -171,7 +177,8 @@ listen('progress', ({ payload: p }) => {
   if (S.at !== 'work' || stage.textContent === T.stopping) return;
   const [a, b] = PARTS[S.task.kind][p.stage] || [0, 100];
   const n = Math.max(parseInt(percent.textContent, 10), Math.floor(a + (b - a) * (p.done / Math.max(p.total, 1))));
-  bar.style.width = `${n}%`; percent.textContent = `${n}%`; stage.textContent = T[p.stage]; hint.textContent = T.keep;
+  bar.style.width = `${n}%`; percent.textContent = `${n}%`; stage.textContent = T[p.stage];
+  if (S.task.kind !== 'app') hint.textContent = T.keep;
   // once the card is being changed, stopping half way helps nobody
   if (p.stage === 'write' || p.stage === 'verify') cancel.style.visibility = 'hidden';
 });
@@ -183,10 +190,10 @@ listen('done', () => {
   finished();
 });
 function finished() {
-  const text = { install: T.doneInstall, update: T.doneUpdate, model: T.doneModel, restore: T.doneRestore }[S.task.kind];
+  const text = { install: T.doneInstall, update: T.doneUpdate, model: T.doneModel, restore: T.doneRestore, app: T.doneApp }[S.task.kind];
   const clone = S.clone && ['install', 'model'].includes(S.task.kind);
-  draw('done', finished, el('h2', '', T.done), el('p', 'soft', text), clone && el('p', 'soft', T.clone),
-    windows && el('p', 'soft', T.windows), el('button', 'main', T.again, () => home(true)));
+  draw('done', finished, el('h2', '', S.task.kind === 'app' ? T.appDownloaded : T.done), el('p', 'soft', text), clone && el('p', 'soft', T.clone),
+    windows && el('p', 'soft', T.windows), el('button', 'main', S.task.kind === 'app' ? T.back : T.again, () => home(true)));
 }
 listen('failed', ({ payload: e }) => { if (e.code === 'cancelled') home(true); else failed(e, () => home(true)); });
 function failed(e, next) {
@@ -194,6 +201,23 @@ function failed(e, next) {
   draw('failed', () => failed(e, next), el('h2', '', T.failed), el('p', 'bad', T.e[e.code] || String(e.detail || e)), el('button', 'main', T.retry, next), more);
 }
 
+// 6. The app itself: looked for when it opens, and with the round arrow.
+async function newer(asked) {
+  let text = '';
+  check.classList.add('busy');
+  try {
+    S.app = await invoke('app_update');
+    if (!S.app) text = say(T.appNewest, await invoke('app_version'));
+  } catch { text = T.appOffline; }
+  check.classList.remove('busy');
+  if (S.at === 'home') home();
+  if (!asked || S.at !== 'home') return;
+  note.textContent = text;
+  setTimeout(() => { if (note.textContent === text) note.textContent = ''; }, 6000);
+}
+check.addEventListener('click', () => newer(true));
+
 home(true);
+newer(false);
 look();
 watch();

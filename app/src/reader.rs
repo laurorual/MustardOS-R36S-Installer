@@ -45,10 +45,18 @@ mod android {
         Ok(())
     }
 
+    pub fn install(app: &AppHandle, apk: &std::path::Path) -> Result<()> {
+        let r = app.state::<Kotlin>().0.run_mobile_plugin::<serde_json::Value>("install", json!({ "path": apk }));
+        r.map(|_| ()).map_err(|e| Error::new(Code::LocalIo, e))
+    }
+
     pub fn busy(app: &AppHandle, on: bool) {
         let _ = app.state::<Kotlin>().0.run_mobile_plugin::<serde_json::Value>("busy", json!({ "on": on }));
     }
 }
+
+#[cfg(target_os = "android")]
+pub use android::install;
 
 pub fn init() -> TauriPlugin<Wry> {
     let b = Builder::new("reader");

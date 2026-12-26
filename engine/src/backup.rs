@@ -14,6 +14,7 @@ use std::path::Path;
 
 const DATA: &str = "previous-system.zst";
 const INFO: &str = "previous-system.json";
+const PART: &str = "previous-system.part";
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Saved {
@@ -43,9 +44,14 @@ fn any(dir: &Path) -> Option<Saved> {
     dir.join(DATA).is_file().then_some(saved)
 }
 
+/// Removes what a save that was cut short left in `dir`.
+pub fn tidy(dir: &Path) {
+    crate::tidy::unfinished(&dir.join(PART), &dir.join(DATA), &dir.join(INFO));
+}
+
 pub fn save(card: &mut Region, state: &CardState, dir: &Path, on: &mut OnProgress) -> Result<Saved> {
     fs::create_dir_all(dir).map_err(local)?;
-    let part = dir.join("previous-system.part");
+    let part = dir.join(PART);
     let r = write_copy(card, state, &part, on);
     if r.is_err() {
         let _ = fs::remove_file(&part);

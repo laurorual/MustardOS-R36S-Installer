@@ -4,7 +4,7 @@ use r36s_card::catalog::{self, Entry};
 use r36s_card::image::{self, Stage};
 use r36s_card::release::{self, Release};
 use r36s_card::system::{self, CardInfo};
-use r36s_card::{backup, card, model, ops, version, Code, Error, Result};
+use r36s_card::{backup, card, model, ops, tidy, version, Code, Error, Result};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod reader;
+mod selfupdate;
 
 #[derive(Default)]
 struct Job {
@@ -33,6 +34,7 @@ enum Task {
     Update { card: CardInfo, file: Option<PathBuf> },
     Model { card: CardInfo, model: String },
     Restore { card: CardInfo },
+    App,
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -74,8 +76,20 @@ fn cards() -> Result<Vec<CardInfo>> {
 }
 
 #[tauri::command(async)]
-fn latest() -> Result<Release> {
-    release::latest(release::LATEST)
+fn latest(app: AppHandle) -> Result<Release> {
+    let newest = release::latest(release::LATEST)?;
+    tidy::old_images(&downloads(&app)?, &newest.image);
+    Ok(newest)
+}
+
+/// A newer version of this app, if there is one.
+#[tauri::command(async)]
+fn app_update(app: AppHandle) -> Result<Option<String>> {
+    Ok(selfupdate::find(&app)?.map(|r| r.version))
+}
+#[tauri::command]
+fn app_version(app: AppHandle) -> String {
+    format!("v{}", app.package_info().version)
 }
 
 /// The version of the system saved from a card like this one.
@@ -183,6 +197,7 @@ fn run_task(app: &AppHandle, task: Task) -> Result<()> {
             ops::change_model(system::open_part(&card, span)?, span, &model, &mut on)?;
             let _ = system::finish(&card);
         }
+        Task::App => selfupdate::run(app, &downloads(app)?, &mut on)?,
         Task::Restore { card } => {
             let key = card::inspect(&mut system::open_read(&card)?)?.key;
             backup::restore(&saved(app)?, &key, system::open_all(&card)?, &mut on)?;
@@ -221,7 +236,13 @@ pub fn run() {
         }
     });
     app.manage(Job::default())
-        .invoke_handler(tauri::generate_handler![cards, latest, previous, installed, local, models, start, stop])
+        .setup(|app| {
+            let app = app.handle();
+            tidy::old_apps(&downloads(app)?, &app.package_info().version.to_string());
+            backup::tidy(&saved(app)?);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![cards, latest, app_update, app_version, previous, installed, local, models, start, stop])
         .run(tauri::generate_context!())
         .expect("the window can't be opened");
 }

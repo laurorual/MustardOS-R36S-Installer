@@ -15,9 +15,12 @@ Na [última versão](https://github.com/laurorual/MustardOS-R36S-Installer/relea
 
 | Seu aparelho | Arquivo | Como abrir |
 |---|---|---|
-| PC com Linux | `…-x86_64.AppImage` | Permita a execução (propriedades do arquivo → Executável) e abra. Ele pede a sua senha na hora de gravar. |
-| PC com Windows 10 ou 11 (experimental) | `…-windows-setup.exe` | Se aparecer "O Windows protegeu o computador": Mais informações → Executar assim mesmo. Ele pede o administrador. |
-| Celular Android (8 ou mais novo) | `…-android.apk` | Permita instalar desta fonte. É preciso um leitor de cartão USB: o slot do próprio celular não funciona. |
+| PC com Linux | [x86_64.AppImage](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest/download/MustardOS-R36S-Installer-x86_64.AppImage) | Permita a execução (propriedades do arquivo → Executável) e abra. Ele pede a sua senha na hora de gravar. |
+| PC com Windows 10 ou 11 (experimental) | [windows-setup.exe](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest/download/MustardOS-R36S-Installer-windows-setup.exe) | Se aparecer "O Windows protegeu o computador": Mais informações → Executar assim mesmo. Ele pede o administrador. |
+| Celular Android (8 ou mais novo) | [android.apk](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest/download/MustardOS-R36S-Installer-android.apk) | Permita instalar desta fonte. É preciso um leitor de cartão USB: o slot do próprio celular não funciona. |
+
+O app procura versões novas dele mesmo quando abre e oferece a atualização. A
+seta redonda no topo procura de novo.
 
 ## Instalar
 
