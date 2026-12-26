@@ -6,7 +6,7 @@ members = ["engine", "app"]
 version = "0.1.0"
 edition = "2021"
 license = "GPL-2.0-or-later"
-repository = "https://github.com/laurorual/MustardOS-R36S-installer"
+repository = "https://github.com/laurorual/MustardOS-R36S-Installer"
 
 [profile.release]
 opt-level = 3

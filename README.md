@@ -1,48 +1,45 @@
 # MustardOS R36S Installer
 
+[Português (Brasil)](README.pt-BR.md)
+
 Puts [MustardOS for R36S/R35S](https://github.com/laurorual/MustardOS-R36S-port)
-(an unofficial port) on a microSD card, and updates a card that already has
-it, keeping games, saves and settings. Linux, Windows (experimental) and
-Android (in progress).
+on a microSD card, and updates a card that already has it. Put the card in,
+press the button, wait.
 
-Put the card in, press the button, wait.
+> **Unofficial port. Not made, approved or supported by the MustardOS team.**
+> Ask for help only in this repository's issues.
 
-## How it works
+## Download
 
-- One file, the release's `.img.xz`, installs and updates. An update writes
-  the system partition only. Everything written is read back and compared.
-- Before an update, the current system is saved on the PC or phone; if you
-  want it back, put the card in again and choose "Go back".
-- Linux: the card is opened through UDisks2, which asks for your password.
-  The app itself never runs as root.
-- Windows: the app asks for the administrator when it opens, locks the card's
-  volumes while it writes and ejects the card at the end.
-- Android: the app drives a USB card reader itself (no root); the phone's own
-  card slot can't be written without root.
+From the [latest release](https://github.com/laurorual/MustardOS-R36S-Installer/releases/latest):
 
-## Building
+| Your device | File | How to open it |
+|---|---|---|
+| Linux PC | `…-x86_64.AppImage` | Allow it to run (file properties → Executable), then open it. It asks for your password when it writes. |
+| Windows 10 or 11 PC (experimental) | `…-windows-setup.exe` | If "Windows protected your PC" appears: More info → Run anyway. It asks for the administrator. |
+| Android phone (8 or newer) | `…-android.apk` | Allow installing from this source. You need a USB card reader: the phone's own card slot doesn't work. |
 
-`podman build -t localhost/r36s-installer-build -f packaging/build.Containerfile packaging`
-and `scripts/tools.sh`, then:
+## Install
 
-| Command | What |
-|---|---|
-| `./dev.sh cargo test --release -p r36s-card` | the engine's tests |
-| `scripts/test-real-images.sh DIR RAW_SHA256` | the engine on real releases, cards as files |
-| `scripts/test-linux-card.sh DIR` | the Linux card access, on a loop device |
-| `scripts/test-windows-card.ps1` | the Windows card access, on a virtual disk (GitHub Actions runs it) |
-| `scripts/apk.sh` | the Android app, in `dist/` (container: `packaging/android.Containerfile`) |
-| `scripts/emulator.sh` | the Android app on a virtual phone with a USB reader |
-| `scripts/appimage.sh` | the AppImage, in `dist/` |
-| `scripts/pictures.sh` | pictures of every screen |
+1. Keep the console's original card as it is, and use another one of 8 GB or
+   more. **Everything on it will be erased.**
+2. Put the card in the reader and press **Install**.
+3. Choose your console. Not sure? Start with "Original R35S or R36S".
+4. Wait for "All done!", put the card in slot 1 and turn the console on.
 
-The Windows installer is built by GitHub Actions. A tag `vX.Y.Z` builds the
-three apps into a draft release; it needs the Android signing key in the
-secrets `KEYSTORE_BASE64` and `KEYSTORE_PASS` (phones only update an app
-signed with the same key: keep a copy of it).
+The screen stays black? Put the card back in the reader, choose **Change the
+console model** and try another one. Nothing has to be installed again.
 
-`engine/` is the card engine (no interface), `app/` the Tauri window.
+## Update
 
-## Licence
+Put the console's card in the reader and press **Update**. Your games, saves
+and settings stay. The previous version is saved on your PC or phone first; to
+have it back, put the card in again and choose **Go back**.
 
-GPL-2.0-or-later.
+No internet, or you want another version? "Use a file I already
+downloaded" takes the `.img.xz` file of any release.
+
+## More
+
+[How it works, and building it](docs/BUILDING.md) · Licence:
+[GPL-2.0-or-later](LICENSE)
