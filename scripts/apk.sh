@@ -11,6 +11,8 @@ target=${1:-aarch64}
 v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 out=MustardOS-R36S-Installer-$v-android.apk
 [ "$target" = aarch64 ] || out=MustardOS-R36S-Installer-$v-android-$target.apk
+IFS=. read -r major minor patch <<< "$v"
+printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%d\n' "$v" $((major * 1000000 + minor * 1000 + patch)) > app/gen/android/app/tauri.properties
 ./android.sh cargo-tauri android build --apk --target "$target" --ci > .cache/apk.log 2>&1 || { grep -n 'error\|went wrong' -A8 .cache/apk.log | head -40; exit 1; }
 key=.cache/test.keystore pass=test-only
 if [ -n "${KEYSTORE:-}" ]; then
