@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MustardOS R36S Installer",
+  "identifier": "io.github.laurorual.MustardOSR36SInstaller",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "MustardOS R36S Installer", "width": 520, "height": 680, "resizable": true }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self'" }
+  },
+  "bundle": { "active": true, "targets": ["appimage"], "category": "Utility", "icon": ["icons/icon.png"] }
+}
