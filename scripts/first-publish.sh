@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Once, by the repository's owner: makes the Android signing key, stores it in
-# the GitHub repository's secrets and sends the code. GitHub then tests the engine on Linux and Windows. Needs `gh auth login`.
+# the GitHub repository's secrets and sends the code. GitHub then
+# tests the engine on Linux and Windows. Needs `gh auth login`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=laurorual/MustardOS-R36S-Installer key=${KEY_DIR:-$HOME/.config/r36s-installer}
