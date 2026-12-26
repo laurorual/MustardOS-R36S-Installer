@@ -22,4 +22,5 @@ echo "== model";   "$bin" model "$loop" r36s-v12-2023-08-18-panel-4
 echo "== restore"; "$bin" restore "$loop" "$back"
 "$bin" info "$loop" | grep version -A1
 echo "== install"; "$bin" install "$dir/$n-v1.3.3.img.xz" "$loop"
+"$bin" finish "$loop"
 echo "ALL OK"

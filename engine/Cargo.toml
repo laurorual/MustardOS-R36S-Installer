@@ -25,8 +25,13 @@ zbus = { version = "5", default-features = false, features = ["blocking-api", "a
 [target.'cfg(target_os = "android")'.dependencies]
 nusb = "0.2"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_SystemInformation",
+] }
+
 [features]
-# tests only: also list loop devices as cards
+# tests only: also list loop devices (Windows: .vhd disks) as cards
 loop-cards = []
 
 [dev-dependencies]

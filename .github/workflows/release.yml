@@ -1,0 +1,63 @@
+# A tag vX.Y.Z builds the three apps into a draft release. The Android key is
+# in the repository's secrets: KEYSTORE_BASE64 and KEYSTORE_PASS.
+name: Release
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch: # the files only, no release
+permissions: { contents: read }
+jobs:
+  linux-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build containers and tools
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          podman build -t localhost/r36s-installer-build -f packaging/build.Containerfile packaging
+          podman build -t localhost/r36s-installer-android -f packaging/android.Containerfile packaging
+          scripts/tools.sh
+      - run: ./dev.sh cargo test --release -p r36s-card
+      - run: scripts/appimage.sh
+      - name: APK
+        env:
+          KEY: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEY" ]; then
+            printf %s "$KEY" | base64 -d > "$RUNNER_TEMP/key"; export KEYSTORE=$RUNNER_TEMP/key
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::A release needs the Android key (see README)"; exit 1
+          fi
+          scripts/apk.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: linux-android, path: dist/ }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tauri command
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v2.13.1/cargo-tauri-x86_64-pc-windows-msvc.zip -OutFile cli.zip
+          if ((Get-FileHash cli.zip).Hash -ne 'B4ECDDD30C3150E0C9CA829A2B65D8C56E03ADFB94BB9BB2437CAFB2C0B32F3C') { throw 'cargo-tauri: wrong SHA-256' }
+          Expand-Archive cli.zip -DestinationPath tools
+      - run: ..\tools\cargo-tauri.exe build --bundles nsis
+        working-directory: app
+      - shell: bash
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          mkdir dist && cp target/release/bundle/nsis/*-setup.exe "dist/MustardOS-R36S-Installer-$v-windows-setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: windows, path: dist/ }
+  draft:
+    if: github.ref_type == 'tag'
+    needs: [linux-android, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: dist, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd dist && sha256sum * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" --notes "" ./*

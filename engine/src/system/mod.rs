@@ -18,6 +18,11 @@ mod android;
 #[cfg(target_os = "android")]
 pub use android::*;
 
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::*;
+
 /// A card as the first screen shows it. No permission is needed for this.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CardInfo {

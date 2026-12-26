@@ -1,0 +1,27 @@
+name: Test
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  engine:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo test --release -p r36s-card
+  windows-card:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo build --release -p r36s-card --features loop-cards
+      - name: Two releases of the port
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for v in v1.3.2.1 v1.3.3; do
+            gh release download $v -R laurorual/MustardOS-R36S-port -D images -p '*.img.xz' -p '*.p2.img.sha256'
+          done
+      - run: scripts\test-windows-card.ps1 -Images "$PWD\images" -Tool "$PWD\target\release\r36s-card.exe"
+        shell: pwsh

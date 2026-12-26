@@ -9,7 +9,7 @@ use std::io::{Seek, SeekFrom, Write};
 use std::path::Path;
 
 const USAGE: &str = "r36s-card list | latest | download DIR | check IMG | info CARD | install IMG CARD [MODEL] |
-          update IMG CARD BACKUP_DIR | restore CARD BACKUP_DIR | model CARD ID";
+          update IMG CARD BACKUP_DIR | restore CARD BACKUP_DIR | model CARD ID | finish CARD";
 
 /// A listed card (through the system) or a plain file.
 fn seen(path: &str) -> Option<system::CardInfo> {
@@ -20,6 +20,10 @@ fn part(path: &str, span: Span) -> Result<Region> {
 }
 fn all(path: &str) -> Result<Region> {
     seen(path).map_or_else(|| open(path), |c| system::open_all(&c))
+}
+/// After a write: the system may let the card go.
+fn finish(path: &str) -> Result<()> {
+    seen(path).map_or(Ok(()), |c| system::finish(&c))
 }
 fn open(path: &str) -> Result<Region> {
     if let Some(c) = seen(path) {
@@ -55,10 +59,11 @@ fn run(args: &[&str]) -> Result<()> {
         }
         ["info", c] => println!("{:#?}", card::inspect(&mut open(c)?)?),
         ["install", img, c, model @ ..] => println!("\ncard {}", ops::install(image(img)?, &mut all(c)?, model.first().copied(), &mut on)?),
+        ["finish", c] => finish(c)?,
         ["update", img, c, dir] => {
             let checked = image::check(image(img)?, &mut on)?;
             let state = card::inspect(&mut open(c)?)?;
-            ops::may_update(&checked.layout, img.rsplit('/').next().unwrap_or(img), &state.layout, state.version.as_deref())?;
+            ops::may_update(&checked.layout, &Path::new(img).file_name().unwrap_or_default().to_string_lossy(), &state.layout, state.version.as_deref())?;
             backup::save(&mut open(c)?, &state, Path::new(dir), &mut on)?;
             ops::update(image(img)?, part(c, checked.layout.p2)?, &checked.p2_sha256, &mut on)?;
             println!("\np2 {}", checked.p2_sha256);

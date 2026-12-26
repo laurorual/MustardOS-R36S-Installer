@@ -5,6 +5,8 @@ const { listen } = window.__TAURI__.event;
 const screen_ = document.getElementById('screen');
 const lang = T === TEXTS.pt ? 'pt' : 'en';
 const phone = navigator.userAgent.includes('Android');
+const windows = navigator.userAgent.includes('Windows');
+if (windows) T.password = ''; // asked once, when the app opened
 if (phone) Object.assign(T, { insertHint: T.insertPhone, keep: T.keepPhone, password: '' });
 document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
@@ -154,7 +156,7 @@ listen('done', () => {
   const text = { install: T.doneInstall, update: T.doneUpdate, model: T.doneModel, restore: T.doneRestore }[S.task.kind];
   const clone = S.clone && ['install', 'model'].includes(S.task.kind);
   draw('done', el('h2', '', T.done), el('p', 'soft', text), clone && el('p', 'soft', T.clone),
-    navigator.userAgent.includes('Windows') && el('p', 'soft', T.windows), el('button', 'main', T.again, () => home(true)));
+    windows && el('p', 'soft', T.windows), el('button', 'main', T.again, () => home(true)));
 });
 listen('failed', ({ payload: e }) => { if (e.code === 'cancelled') home(true); else failed(e, () => home(true)); });
 function failed(e, next) {
