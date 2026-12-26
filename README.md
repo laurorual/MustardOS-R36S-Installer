@@ -1,5 +1,7 @@
 # MustardOS R36S Installer
 
+<p align="center"><img src="docs/app.png" width="440" alt="The app on Linux, ready to update a card"></p>
+
 [Português (Brasil)](README.pt-BR.md)
 
 Puts [MustardOS for R36S/R35S](https://github.com/laurorual/MustardOS-R36S-port)

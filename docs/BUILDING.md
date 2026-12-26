@@ -28,6 +28,7 @@ and `scripts/tools.sh`, then:
 | `scripts/appimage.sh` | the AppImage, in `dist/` |
 | `scripts/pictures.sh` | pictures of every screen |
 | `scripts/build-update-test.sh`, `scripts/test-app-update.sh` | the app's own update, from this version to a made-up newer one |
+| `scripts/readme-picture.sh vX.Y.Z` | the READMEs' pictures |
 | `scripts/icons.py` | draws the icon for every system |
 
 The Windows installer is built by GitHub Actions. A tag `vX.Y.Z` builds the

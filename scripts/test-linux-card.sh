@@ -3,11 +3,12 @@
 # The Linux card access end to end on a loop device (no card is touched):
 #   scripts/test-linux-card.sh DIR     DIR holds v1.3.2.1 and v1.3.3 (.img.xz)
 # Run it in a desktop session: the system asks for your password, for the
-# test disk and again when it is opened. Needs the engine's terminal tool
-# built with --features loop-cards.
+# test disk and again when it is opened.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-dir=$(realpath "$1") bin=.cache/target/release/r36s-card n=MustardOS-R36S-port
+dir=$(realpath "$1") bin=.cache/loop-cards/release/r36s-card n=MustardOS-R36S-port
+# only this build of the terminal tool takes a loop device for a card
+./dev.sh cargo build -q --release -p r36s-card --features loop-cards --target-dir .cache/loop-cards
 f=$(realpath -m .cache/loopcard.img) back=$(mktemp -d .cache/back.XXXX)
 [ -f "$f" ] || { truncate -s 2400M "$f"; "$bin" install "$dir/$n-v1.3.2.1.img.xz" "$f" 2> /dev/null; }
 loop=$(udisksctl loop-setup -f "$f" | grep -o '/dev/loop[0-9]*')
