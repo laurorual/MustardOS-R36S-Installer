@@ -85,6 +85,7 @@ try {
     Write-Host 'ALL OK'
 }
 finally {
-    Disk "select vdisk file=`"$vhd`"", 'detach vdisk'
-    Remove-Item -Recurse -Force $work
+    # the eject at the end of a job may have taken the disk out already
+    Dismount-DiskImage -ImagePath $vhd -ErrorAction SilentlyContinue | Out-Null
+    Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }
