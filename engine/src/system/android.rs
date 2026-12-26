@@ -78,7 +78,8 @@ impl Pipe for Usb {
         let done = self.reading.transfer_blocking(Buffer::new(len), PATIENCE);
         done.status.map_err(failed)?;
         let got = &done.buffer[..done.actual_len];
-        let into = buf.get_mut(..got.len()).ok_or_else(|| PipeError::Gone("more data than asked".into()))?;
+        let room = buf.len();
+        let into = buf.get_mut(..got.len()).ok_or_else(|| PipeError::Gone(format!("{} bytes for {room}: {:02x?}", got.len(), &got[..got.len().min(40)])))?;
         into.copy_from_slice(got);
         Ok(got.len())
     }
@@ -159,8 +160,10 @@ fn look(id: &str) -> Result<Option<CardInfo>> {
 /// other.
 pub fn list() -> Result<Vec<CardInfo>> {
     for id in host()?.readers()? {
-        if let Ok(Some(card)) = look(&id) {
-            return Ok(vec![card]);
+        match look(&id) {
+            Ok(Some(card)) => return Ok(vec![card]),
+            Ok(None) => {}
+            Err(e) => eprintln!("reader {id}: {e}"), // logcat
         }
     }
     Ok(vec![])

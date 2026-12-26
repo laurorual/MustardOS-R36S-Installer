@@ -117,8 +117,11 @@ impl<P: Pipe> Reader<P> {
             std::thread::sleep(std::time::Duration::from_millis(wait));
             match self.command(&[0; 6], Data::None) {
                 Ok(()) => return Ok(true),
-                Err(Fail::Sense(Sense { asc: 0x3a, .. })) => return Ok(false), // no card
-                Err(Fail::Sense(_)) => {}
+                Err(Fail::Sense(s)) if s.asc == 0x3a => {
+                    eprintln!("slot {}: empty {s:?}", self.lun);
+                    return Ok(false);
+                }
+                Err(Fail::Sense(s)) => eprintln!("slot {}: {s:?}", self.lun),
                 Err(Fail::Io(e)) => return Err(e),
             }
         }
@@ -151,7 +154,8 @@ impl<P: Pipe> Reader<P> {
     }
 
     fn once(&mut self, cdb: &[u8], data: &mut Data) -> Result<(), Fail> {
-        if self.transport(cdb, data).map_err(Fail::Io)? {
+        let told = |e: io::Error| Fail::Io(io::Error::new(e.kind(), format!("command {:02x}: {e}", cdb[0])));
+        if self.transport(cdb, data).map_err(told)? {
             return Ok(());
         }
         // REQUEST SENSE says why
@@ -213,7 +217,8 @@ impl<P: Pipe> Reader<P> {
                 Err(e) => return Err(gone(format!("{e:?}"))),
             },
         }
-        let mut csw = [0u8; 13];
+        // 13 bytes; some readers fill the packet up
+        let mut csw = [0u8; 64];
         let n = match self.pipe.read(&mut csw) {
             Err(PipeError::Stall) => {
                 self.halt(true)?;
@@ -224,7 +229,7 @@ impl<P: Pipe> Reader<P> {
             r => r,
         }
         .map_err(|e| gone(format!("{e:?}")))?;
-        if n != 13 || &csw[..4] != b"USBS" || csw[4..8] != self.tag.to_le_bytes() || csw[12] > 1 {
+        if n < 13 || &csw[..4] != b"USBS" || csw[4..8] != self.tag.to_le_bytes() || csw[12] > 1 {
             self.recover()?;
             return Err(io::Error::other("the reader lost the thread"));
         }
@@ -361,6 +366,7 @@ mod tests {
             s.extend(&cbw[4..8]);
             s.extend(residue.to_le_bytes());
             s.push(!ok as u8);
+            s.extend([0; 3]); // as the Android emulator's reader
             self.reply.push_back(s);
         }
         fn refuse(&mut self, cbw: &[u8; 31], key: u8, asc: u8) {

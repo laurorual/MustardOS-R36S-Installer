@@ -5,7 +5,7 @@ const { listen } = window.__TAURI__.event;
 const screen_ = document.getElementById('screen');
 const lang = T === TEXTS.pt ? 'pt' : 'en';
 const phone = navigator.userAgent.includes('Android');
-if (phone) Object.assign(T, { insertHint: `${T.insertHint} ${T.insertPhone}`, keep: T.keepPhone, password: '' });
+if (phone) Object.assign(T, { insertHint: T.insertPhone, keep: T.keepPhone, password: '' });
 document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
 
