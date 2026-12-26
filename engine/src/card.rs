@@ -69,9 +69,7 @@ pub fn shape(size: u64, p3: Span) -> String {
 /// The models the card itself offers.
 pub fn models(card: &mut Region) -> Result<Vec<crate::model::Model>> {
     let l = Layout::read(card)?.ok_or_else(|| Error::new(Code::NotOurCard, "no MustardOS R36S partition table"))?;
-    let mut p1 = vec![0u8; l.p1.len() as usize];
-    card.read_at(l.p1.start, &mut p1)?;
-    crate::model::list(&mut p1)
+    crate::model::list_on(card, l.p1)
 }
 
 /// Card size, p3's place and p3's volume id: changes when the card is

@@ -263,6 +263,8 @@ fn change_model_keeps_everything_else() {
     let b = Bench::new();
     let c = b.used("v1.3.3");
     let before = fs::read(&c).unwrap();
+    let ids: Vec<_> = r36s_card::card::models(&mut open(&c)).unwrap().into_iter().map(|m| m.id).collect();
+    assert_eq!(ids, ["default", "panel-4", "clone-1"]);
     ops::change_model(open(&c), P1, "clone-1", &mut quiet).unwrap();
     ops::change_model(open(&c), P1, "panel-4", &mut quiet).unwrap();
     let after = fs::read(&c).unwrap();
