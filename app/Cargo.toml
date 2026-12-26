@@ -11,7 +11,9 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+r36s-card = { path = "../engine" }
 serde = { version = "1", features = ["derive"] }
+tauri-plugin-dialog = "2"
 
 [features]
 default = ["custom-protocol"]

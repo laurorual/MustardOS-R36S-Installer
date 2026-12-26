@@ -1,14 +1,196 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+//! The window: it shows what the engine finds and starts one job at a time.
+use r36s_card::catalog::{self, Entry};
+use r36s_card::image::{self, Stage};
+use r36s_card::release::{self, Release};
+use r36s_card::system::{self, CardInfo};
+use r36s_card::{backup, card, model, ops, version, Code, Error, Result};
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+
+#[derive(Default)]
+struct Job {
+    running: AtomicBool,
+    stop: AtomicBool,
+}
+
+/// An image the user already has.
+#[derive(serde::Serialize)]
+struct Local {
+    path: PathBuf,
+    version: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "kebab-case", tag = "kind")]
+enum Task {
+    Install { card: CardInfo, file: Option<PathBuf>, model: String },
+    Update { card: CardInfo, file: Option<PathBuf> },
+    Model { card: CardInfo, model: String },
+    Restore { card: CardInfo },
+}
+
+#[derive(Clone, serde::Serialize)]
+struct Progress {
+    stage: Stage,
+    done: u64,
+    total: u64,
+}
+
+fn downloads(app: &AppHandle) -> Result<PathBuf> {
+    app.path().app_cache_dir().map_err(|e| Error::new(Code::LocalIo, e))
+}
+fn saved(app: &AppHandle) -> Result<PathBuf> {
+    app.path().app_local_data_dir().map_err(|e| Error::new(Code::LocalIo, e))
+}
+fn open(path: &Path) -> Result<File> {
+    File::open(path).map_err(|e| Error::new(Code::LocalIo, format!("{}: {e}", path.display())))
+}
+
+#[tauri::command(async)]
+fn cards() -> Result<Vec<CardInfo>> {
+    system::list()
+}
+
+#[tauri::command(async)]
+fn latest() -> Result<Release> {
+    release::latest(release::LATEST)
+}
+
+/// The version of the system saved from a card like this one.
+#[tauri::command(async)]
+fn previous(app: AppHandle, card: CardInfo) -> Option<String> {
+    let s = backup::maybe(&saved(&app).ok()?, &card.shape).filter(|_| card.ours)?;
+    Some(s.version.unwrap_or_default())
+}
+
+#[tauri::command(async)]
+fn local(path: PathBuf) -> Result<Local> {
+    image::Image::open(open(&path)?)?;
+    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let version = version::label(&name).ok_or_else(|| Error::new(Code::UnknownVersion, name))?;
+    Ok(Local { path, version })
+}
+
+/// The models of the file, of the card, or of a release.
+#[tauri::command(async)]
+fn models(file: Option<PathBuf>, card: Option<CardInfo>, version: Option<String>) -> Result<Vec<Entry>> {
+    if let Some(f) = file {
+        return Ok(catalog::from_card(image::models(open(&f)?)?));
+    }
+    let Some(c) = card else { return catalog::online(&version.unwrap_or_default()) };
+    let own = catalog::from_card(card::models(&mut system::open_read(&c)?)?);
+    // the card says which models it has; the release adds what is known
+    let known = version.and_then(|v| catalog::online(&v).ok()).unwrap_or_default();
+    Ok(own.into_iter().map(|m| known.iter().find(|k| k.id == m.id).cloned().unwrap_or(m)).collect())
+}
 
 #[tauri::command]
-fn painted(info: String) {
-    println!("page: {info}");
+fn stop(job: State<Job>) {
+    job.stop.store(true, SeqCst);
+}
+
+#[tauri::command]
+fn start(app: AppHandle, job: State<Job>, task: Task) -> bool {
+    if job.running.swap(true, SeqCst) {
+        return false;
+    }
+    job.stop.store(false, SeqCst);
+    std::thread::spawn(move || {
+        let r = run(&app, task);
+        app.state::<Job>().running.store(false, SeqCst);
+        let _ = match r {
+            Ok(()) => app.emit("done", ()),
+            Err(e) => app.emit("failed", e),
+        };
+    });
+    true
+}
+
+fn run(app: &AppHandle, task: Task) -> Result<()> {
+    let mut last: Option<(Stage, Instant)> = None;
+    let mut on = |stage: Stage, done: u64, total: u64| {
+        if done >= total || last.is_none_or(|(s, t)| s != stage || t.elapsed() > Duration::from_millis(100)) {
+            last = Some((stage, Instant::now()));
+            let _ = app.emit("progress", Progress { stage, done, total });
+        }
+        !app.state::<Job>().stop.load(SeqCst)
+    };
+    match task {
+        Task::Install { card, file, model } => {
+            let img = fetch(app, &file, &mut on)?;
+            if file.is_some() {
+                image::check(open(&img)?, &mut on)?;
+            }
+            ops::install(open(&img)?, &mut system::open_all(&card)?, Some(model.as_str()).filter(|m| *m != model::DEFAULT), &mut on)?;
+            let _ = system::finish(&card);
+            forget(&file, &img);
+        }
+        Task::Update { card, file } => {
+            let img = fetch(app, &file, &mut on)?;
+            let checked = image::check(open(&img)?, &mut on)?;
+            {
+                let mut whole = system::open_read(&card)?;
+                let state = card::inspect(&mut whole)?;
+                let name = img.file_name().unwrap_or_default().to_string_lossy();
+                ops::may_update(&checked.layout, &name, &state.layout, state.version.as_deref())?;
+                let dir = saved(app)?;
+                // after an interrupted update the good copy is the one kept
+                if state.version.is_some() || backup::find(&dir, &state.key).is_none() {
+                    backup::save(&mut whole, &state, &dir, &mut on)?;
+                }
+            }
+            ops::update(open(&img)?, system::open_part(&card, checked.layout.p2)?, &checked.p2_sha256, &mut on)?;
+            let _ = system::finish(&card);
+            forget(&file, &img);
+        }
+        Task::Model { card, model } => {
+            let span = card::inspect(&mut system::open_read(&card)?)?.layout.p1;
+            ops::change_model(system::open_part(&card, span)?, span, &model, &mut on)?;
+            let _ = system::finish(&card);
+        }
+        Task::Restore { card } => {
+            let key = card::inspect(&mut system::open_read(&card)?)?.key;
+            backup::restore(&saved(app)?, &key, system::open_all(&card)?, &mut on)?;
+            let _ = system::finish(&card);
+        }
+    }
+    Ok(())
+}
+
+/// The image to use: the user's file, or the newest release downloaded.
+fn fetch(app: &AppHandle, file: &Option<PathBuf>, on: &mut image::OnProgress) -> Result<PathBuf> {
+    match file {
+        Some(f) => Ok(f.clone()),
+        None => release::download(&release::latest(release::LATEST)?, &downloads(app)?, on),
+    }
+}
+
+/// A download that did its job frees its space; the user's file stays.
+fn forget(file: &Option<PathBuf>, img: &Path) {
+    if file.is_none() {
+        let _ = fs::remove_file(img);
+    }
 }
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![painted])
+        .plugin(tauri_plugin_dialog::init())
+        .manage(Job::default())
+        .invoke_handler(tauri::generate_handler![cards, latest, previous, local, models, start, stop])
+        .on_window_event(|w, e| {
+            // closing the window in the middle of a write would ruin the card
+            if let WindowEvent::CloseRequested { api, .. } = e {
+                if w.state::<Job>().running.load(SeqCst) {
+                    api.prevent_close();
+                    let _ = w.emit("busy", ());
+                }
+            }
+        })
         .run(tauri::generate_context!())
-        .expect("window");
+        .expect("the window can't be opened");
 }

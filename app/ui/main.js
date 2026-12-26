@@ -1,3 +1,165 @@
-let n = 0; const t0 = performance.now();
-(function f() { if (++n < 120) requestAnimationFrame(f);
-  else window.__TAURI__.core.invoke('painted', { info: `120 frames in ${Math.round(performance.now() - t0)} ms, ${navigator.userAgent}` }); })();
+// SPDX-License-Identifier: GPL-2.0-or-later
+// One screen at a time; each function draws one.
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const screen_ = document.getElementById('screen');
+const lang = T === TEXTS.pt ? 'pt' : 'en';
+document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T[e.dataset.t]; });
+
+const S = { cards: [], chosen: null, release: null, offline: false, file: null, previous: null, at: '', shown: '', task: null, clone: false };
+const say = (text, v) => text.replace('{v}', v);
+const size = (b) => `${Math.round(b / 1e9)} GB`;
+// the system's own volume names mean nothing to the user
+const cardName = (c) => [size(c.size), c.labels.filter((l) => !['MUOSDIAG', 'ROOTFS', 'MUOSDATA'].includes(l)).join(', ') || c.name].filter(Boolean).join(' · ');
+
+function el(tag, cls, text, click) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  if (click) e.addEventListener('click', click);
+  return e;
+}
+function draw(at, ...parts) {
+  S.at = at;
+  screen_.className = at === 'models' ? 'tall' : '';
+  screen_.replaceChildren(...parts.filter(Boolean));
+}
+function links(...items) {
+  const box = el('div', 'links');
+  box.append(...items.filter(Boolean).map(([text, click]) => el('button', 'link', text, click)));
+  return box;
+}
+function item(title, note, click, pressed) {
+  const b = el('button', 'item', '', click);
+  b.append(el('b', '', title));
+  if (note) b.append(el('small', '', note));
+  if (pressed !== undefined) b.setAttribute('aria-pressed', pressed);
+  return b;
+}
+const version = () => (S.file ? S.file.version : S.release && S.release.version);
+
+// 1. The card. Drawn again only when something changed.
+async function watch() {
+  if (S.at === 'home') {
+    try { S.cards = await invoke('cards'); } catch { S.cards = []; }
+    if (!S.cards.some((c) => c.id === S.chosen)) S.chosen = S.cards.length === 1 ? S.cards[0].id : null;
+    const c = S.cards.find((x) => x.id === S.chosen);
+    S.previous = c && c.ours ? await invoke('previous', { card: c }) : null;
+    if (S.at === 'home') home();
+  }
+  setTimeout(watch, 1500);
+}
+async function look() {
+  try { S.release = await invoke('latest'); S.offline = false; } catch { S.offline = true; setTimeout(look, 10000); }
+  if (S.at === 'home') home();
+}
+function home(force) {
+  const now = JSON.stringify([S.cards, S.chosen, version(), S.offline, S.previous]);
+  if (S.at === 'home' && !force && now === S.shown) return;
+  S.shown = now;
+  const file = S.file ? [T.dropFile, () => { S.file = null; home(); }] : [T.useFile, pick];
+  if (!S.cards.length) {
+    return draw('home', el('div', 'card-art empty'), el('h2', '', T.insert), el('p', 'soft', T.insertHint), links(file));
+  }
+  const c = S.cards.find((x) => x.id === S.chosen);
+  const list = S.cards.map((x) => item(cardName(x), x.ours ? T.ours : x.labels.length ? x.name : '',
+    () => { S.chosen = x.id; S.previous = null; home(); }, x.id === S.chosen));
+  const top = S.cards.length > 1 ? [el('h2', '', T.which)] : [el('div', 'card-art')];
+  if (!c) return draw('home', ...top, ...list);
+  if (c.read_only) return draw('home', ...top, ...list, el('p', 'bad', T.locked));
+  const v = version();
+  if (!v) {
+    return draw('home', ...top, ...list, el('p', S.offline ? 'bad' : 'soft', S.offline ? T.offline : T.looking), links(file));
+  }
+  const install = () => models({ kind: 'install', card: c });
+  if (!c.ours) {
+    return draw('home', ...top, ...list, el('button', 'main', say(T.install, v), install), el('p', 'soft', T.installHint), links(file));
+  }
+  draw('home', ...top, ...list, el('button', 'main', say(T.update, v), () => start({ kind: 'update', card: c })), el('p', 'soft', T.updateHint),
+    links([T.changeModel, () => models({ kind: 'model', card: c })],
+      S.previous !== null && [S.previous ? say(T.previousV, S.previous) : T.previous, () => start({ kind: 'restore', card: c })],
+      [T.reinstall, install], file));
+}
+async function pick() {
+  const path = await window.__TAURI__.dialog.open({ filters: [{ name: T.fileKind, extensions: ['xz'] }] });
+  if (!path) return;
+  try { S.file = await invoke('local', { path }); home(); } catch (e) { failed(e, () => home(true)); }
+}
+
+// 2. The console model.
+function models(task) {
+  const choose = (m) => { S.clone = m.clone; task.model = m.id; if (task.kind === 'install') erase(task); else start(task); };
+  draw('model', el('h2', '', T.model), item(T.original, T.originalHint, () => choose({ id: 'default', clone: false })),
+    item(T.other, '', () => others(task, choose)), links([T.back, () => home(true)]));
+}
+async function others(task, choose) {
+  draw('models', el('h2', '', T.other), el('p', 'soft', task.kind === 'model' ? T.password : T.loading));
+  let all;
+  try {
+    const v = S.release && S.release.version;
+    all = await invoke('models', task.kind === 'model' ? { card: task.card, version: v } : S.file ? { file: S.file.path } : { version: v });
+  } catch (e) { return failed(e, () => models(task)); }
+  const box = el('div', 'list');
+  const search = el('input');
+  search.type = 'search'; search.placeholder = T.search; search.setAttribute('aria-label', T.search);
+  const fill = () => {
+    const words = search.value.toLowerCase().split(/\s+/);
+    const hits = all.filter((m) => words.every((w) => m.name.toLowerCase().includes(w)));
+    box.replaceChildren(...hits.map((m) => item(m.name, [T[m.status], m[`note_${lang}`]].filter(Boolean).join('. '), () => choose(m))));
+    if (!hits.length) box.append(el('p', 'soft', T.none));
+  };
+  search.addEventListener('input', fill);
+  fill();
+  draw('models', el('h2', '', T.other), search, box, links([T.back, () => models(task)]));
+}
+
+// 3. The one question.
+function erase(task) {
+  draw('erase', el('div', 'card-art'), el('h2', '', T.erase), el('p', 'soft', cardName(task.card)),
+    el('button', 'main', T.eraseYes, () => start(task)), links([T.back, () => models(task)]));
+}
+
+// 4. The bar: each stage has its part of it.
+const PARTS = {
+  install: { download: [0, 45], check: [45, 50], write: [50, 82], verify: [82, 100] },
+  update: { download: [0, 40], check: [40, 48], backup: [48, 62], write: [62, 84], verify: [84, 100] },
+  model: { write: [0, 50], verify: [50, 100] },
+  restore: { check: [0, 15], write: [15, 65], verify: [65, 100] },
+};
+let bar, percent, stage, hint, cancel;
+async function start(task) {
+  S.task = task;
+  if (S.file) task.file = S.file.path;
+  bar = el('i'); percent = el('p', 'percent', '0%'); stage = el('h2', '', T.prepare); hint = el('p', 'soft', T.password);
+  const box = el('div', 'bar'); box.append(bar);
+  cancel = links([T.cancel, () => { invoke('stop'); stage.textContent = T.stopping; cancel.style.visibility = 'hidden'; }]);
+  draw('work', stage, percent, box, hint, cancel);
+  if (!await invoke('start', { task })) home(true);
+}
+listen('progress', ({ payload: p }) => {
+  if (S.at !== 'work' || stage.textContent === T.stopping) return;
+  const [a, b] = PARTS[S.task.kind][p.stage] || [0, 100];
+  const n = Math.max(parseInt(percent.textContent, 10), Math.floor(a + (b - a) * (p.done / Math.max(p.total, 1))));
+  bar.style.width = `${n}%`; percent.textContent = `${n}%`; stage.textContent = T[p.stage]; hint.textContent = T.keep;
+  // once the card is being changed, stopping half way helps nobody
+  if (p.stage === 'write' || p.stage === 'verify') cancel.style.visibility = 'hidden';
+});
+listen('busy', () => { if (S.at === 'work') hint.textContent = T.busy; });
+
+// 5. The end.
+listen('done', () => {
+  const text = { install: T.doneInstall, update: T.doneUpdate, model: T.doneModel, restore: T.doneRestore }[S.task.kind];
+  const clone = S.clone && ['install', 'model'].includes(S.task.kind);
+  draw('done', el('h2', '', T.done), el('p', 'soft', text), clone && el('p', 'soft', T.clone),
+    navigator.userAgent.includes('Windows') && el('p', 'soft', T.windows), el('button', 'main', T.again, () => home(true)));
+});
+listen('failed', ({ payload: e }) => { if (e.code === 'cancelled') home(true); else failed(e, () => home(true)); });
+function failed(e, next) {
+  const more = el('details'); more.append(el('summary', '', T.details), el('code', '', `${e.code}: ${e.detail}`));
+  draw('failed', el('h2', '', T.failed), el('p', 'bad', T.e[e.code] || String(e.detail || e)), el('button', 'main', T.retry, next), more);
+}
+
+home(true);
+look();
+watch();
