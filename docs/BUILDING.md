@@ -9,7 +9,7 @@
   The app itself never runs as root.
 - Windows: the app asks for the administrator when it opens, locks the card's
   volumes while it writes and ejects the card at the end.
-- The log of the last operation (`engine/src/report.rs`) goes to Downloads; on
+- The log of the last five operations (`engine/src/report.rs`) goes to Downloads; on
   Android through MediaStore, or the app's own folder before Android 10.
 - Android: the app drives a USB card reader itself (no root); the phone's own
   card slot can't be written without root.

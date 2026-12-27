@@ -46,12 +46,11 @@ arquivo `.img.xz` de qualquer versão.
 
 ## Não deu certo?
 
-O app grava um log da última operação: `MustardOS-R36S-Installer-log.txt`, na
+O app grava um log das últimas cinco operações: `MustardOS-R36S-Installer-log.txt`, na
 pasta Downloads (no Android 8 e 9, a tela de erro diz onde ele está). Anexe
 esse arquivo ao [abrir uma issue](https://github.com/laurorual/MustardOS-R36S-Installer/issues).
 Ele tem as versões do app, do sistema e da imagem, o cartão, cada etapa e o
-erro; não tem nomes de pastas, de volumes nem números de série. A operação
-seguinte começa o arquivo de novo.
+erro; não tem nomes de pastas, de volumes nem números de série.
 
 ## Mais
 

@@ -9,6 +9,8 @@ t=$PWD/.cache/update/linux
 if [ -z "${NESTED:-}" ]; then
     rm -rf "$t" || { sleep 2; rm -rf "$t"; }; mkdir -p "$t/home/.config" "$t/home/Downloads"
     echo 'XDG_DOWNLOAD_DIR="$HOME/Downloads"' > "$t/home/.config/user-dirs.dirs"
+    # six operations before this one: the last four stay in the log
+    for n in 1 2 3 4 5 6; do printf '2026-12-01 10:00:0%s  %s\n' $n "MustardOS R36S Installer v0.1.1, test" $n "Finished: OK"; done > "$t/home/Downloads/MustardOS-R36S-Installer-log.txt"
     # only this nested session lets xdotool click without asking
     printf '[Xwayland]\nXwaylandEisNoPrompt=true\n' > "$t/home/.config/kwinrc"
     cp .cache/update/old/*.AppImage "$t/Installer.AppImage"

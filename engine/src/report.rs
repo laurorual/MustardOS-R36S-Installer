@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! The log of the last operation: one small text file, started again by each
-//! operation and written line by line, so that a crash leaves what came
-//! before it. People post it in public: no folder of theirs goes in, and the
-//! caller gives no volume names or serial numbers.
+//! The log of the last operations: one small text file, the newest at the end,
+//! written line by line, so that a crash leaves what came before it. People
+//! post it in public: no folder of theirs goes in, and the caller gives no
+//! volume names or serial numbers.
 use crate::error::{Code, Result};
 use crate::image::Stage;
 use std::fs::File;
-use std::io::Write;
+use std::io::{Read, Seek, Write};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Android adds ".txt" to anything else; it also opens everywhere.
 pub const NAME: &str = "MustardOS-R36S-Installer-log.txt";
+/// The first line of each operation, after the time; the version follows.
+pub const START: &str = "MustardOS R36S Installer v";
+/// Operations in the file, the new one included: an error and the attempts
+/// around it, and still short enough to read.
+const KEEP: usize = 5;
 /// A long stage tells how far it is this often.
 const EVERY: Duration = Duration::from_secs(30);
 
@@ -61,9 +66,40 @@ pub fn personal(home: &str) -> Vec<(String, String)> {
     hide
 }
 
+/// What stays of the file when another operation starts.
+fn older(text: &str) -> String {
+    let mut at = 0;
+    let mut starts = Vec::new();
+    for line in text.split_inclusive('\n') {
+        // "2026-12-27 02:10:11  " comes first
+        if line.get(21..).is_some_and(|l| l.starts_with(START)) {
+            starts.push(at);
+        }
+        at += line.len();
+    }
+    match starts.get((starts.len() + 1).saturating_sub(KEEP)) {
+        Some(&from) => format!("{}\n\n", text[from..].trim_end()),
+        None => String::new(),
+    }
+}
+
+/// Leaves only the last operations in the file, ready for the next one.
+fn trim(mut file: File) -> std::io::Result<File> {
+    let mut old = Vec::new();
+    // one that can't be read starts again
+    let _ = file.read_to_end(&mut old);
+    let old = older(&String::from_utf8_lossy(&old));
+    file.set_len(0)?;
+    file.rewind()?;
+    file.write_all(old.as_bytes())?;
+    Ok(file)
+}
+
 impl Log {
+    /// `out`: the file with the operations before this one, open to read and
+    /// write.
     pub fn new(out: Option<File>, zone: i32, hide: Vec<(String, String)>) -> Log {
-        Log { out, zone, hide, now: None, last: None }
+        Log { out: out.and_then(|f| trim(f).ok()), zone, hide, now: None, last: None }
     }
 
     /// Writes `to` wherever a line has `from`.
@@ -180,6 +216,39 @@ mod tests {
             l.line("/home/ana/My things/x.img.xz: gone");
         });
         assert_eq!(&t[21..], "x.img.xz: gone\n");
+    }
+
+    #[test]
+    fn the_last_five_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(NAME);
+        let run = |n: usize| {
+            let f = File::options().read(true).write(true).create(true).truncate(false).open(&path).unwrap();
+            let mut l = Log::new(Some(f), 0, vec![]);
+            l.line(&format!("{START}0.1.{n}, Linux"));
+            l.line(&format!("Operation: {n}"));
+            if n != 6 {
+                l.end(&Ok(())); // 6 was killed
+            }
+        };
+        let kept = || -> Vec<String> {
+            let t = std::fs::read_to_string(&path).unwrap();
+            assert!(!t.starts_with('\n') && !t.contains("\n\n\n"), "{t}");
+            t.split("\n\n").map(|o| {
+                assert!(o[21..].starts_with(START), "{t}");
+                o.lines().nth(1).unwrap()[21..].trim_start_matches("Operation: ").to_string()
+            }).collect()
+        };
+        run(1);
+        assert_eq!(kept(), ["1"]);
+        (2..=5).for_each(run);
+        assert_eq!(kept(), ["1", "2", "3", "4", "5"]);
+        (6..=8).for_each(run);
+        assert_eq!(kept(), ["4", "5", "6", "7", "8"]);
+        // something else in its place
+        std::fs::write(&path, b"\xff\xfe not a log \xc3\n").unwrap();
+        run(9);
+        assert_eq!(kept(), ["9"]);
     }
 
     #[test]

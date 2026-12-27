@@ -46,12 +46,11 @@ downloaded" takes the `.img.xz` file of any release.
 
 ## It didn't work?
 
-The app writes a log of its last operation: `MustardOS-R36S-Installer-log.txt`,
+The app writes a log of its last five operations: `MustardOS-R36S-Installer-log.txt`,
 in your Downloads folder (on Android 8 and 9 the error screen says where).
 Attach it when you [open an issue](https://github.com/laurorual/MustardOS-R36S-Installer/issues).
 It has the versions of the app, the system and the image, the card, each step
-and the error; no folder names, volume names or serial numbers. The next
-operation starts it again.
+and the error; no folder names, volume names or serial numbers.
 
 ## More
 

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Where the operation's log goes: the Downloads folder on every system, or
+//! Where the operations' log goes: the Downloads folder on every system, or
 //! the app's own folder when that one can't be written.
-use r36s_card::report::{personal, Log, NAME};
+use r36s_card::report::{personal, Log, NAME, START};
 use std::fs::File;
 use tauri::{AppHandle, Manager};
 
-/// The new, empty log, and its place as the user knows it.
+/// The log, ready for a new operation, and its place as the user knows it.
 pub fn start(app: &AppHandle, zone: i32) -> (Log, Option<String>) {
     let (file, place, system) = open(app);
     let home = app.path().home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
     let mut log = Log::new(file, zone, personal(&home));
-    log.line(&format!("MustardOS R36S Installer v{}, {system}, {}", app.package_info().version, std::env::consts::ARCH));
+    log.line(&format!("{START}{}, {system}, {}", app.package_info().version, std::env::consts::ARCH));
     log.line(&format!("Clock: UTC{}{:02}:{:02}", if zone < 0 { '-' } else { '+' }, zone.abs() / 60, zone.abs() % 60));
     (log, place)
 }
@@ -22,15 +22,17 @@ fn open(app: &AppHandle) -> (Option<File>, Option<String>, String) {
 
 #[cfg(not(target_os = "android"))]
 fn open(app: &AppHandle) -> (Option<File>, Option<String>, String) {
+    // the operations before this one stay in it
+    let file = |p: &std::path::Path| File::options().read(true).write(true).create(true).truncate(false).open(p).ok();
     let downloads = app.path().download_dir().ok().and_then(|d| {
         let folder = d.file_name()?.to_string_lossy().into_owned();
-        Some((File::create(d.join(NAME)).ok()?, format!("{folder}{}{NAME}", std::path::MAIN_SEPARATOR)))
+        Some((file(&d.join(NAME))?, format!("{folder}{}{NAME}", std::path::MAIN_SEPARATOR)))
     });
     let own = || {
         let d = app.path().app_local_data_dir().ok()?;
         std::fs::create_dir_all(&d).ok()?;
         let path = d.join(NAME);
-        Some((File::create(&path).ok()?, path.display().to_string()))
+        Some((file(&path)?, path.display().to_string()))
     };
     let (file, place) = downloads.or_else(own).unzip();
     (file, place, system())

@@ -2055,7 +2055,7 @@ dependencies = [
 
 [[package]]
 name = "mustardos-r36s-installer"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "r36s-card",
  "serde",
@@ -2637,7 +2637,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "r36s-card"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ext4-view",
  "fatfs",

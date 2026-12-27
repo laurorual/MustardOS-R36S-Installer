@@ -9,7 +9,7 @@
     ['R36S-V21 2024-12-18 2503', 'untested', ''], ['R36S-V30 2025-18-11 2603', 'partial', 'Tela e controles funcionam.'],
     ['R36S-V12 2023-08-18 Variant 1 Panel 3 A (clone)', 'tested', 'Nosso clone, kernel 4.4.'], ['G80C-MB V1.1-20250319 Panel 8 (clone)', 'untested', '']]
     .map(([name, status, n]) => ({ id: name, name, status, note_pt: n, note_en: n, clone: name.endsWith('(clone)') }));
-  const api = { cards: () => cards, app_update: () => (done ? 'v0.2.0' : null), app_version: () => 'v0.1.1', latest: () => ({ version: window.STILL || 'v1.3.3' }), previous: () => (window.STILL ? 'v1.3.3' : 'v1.3.2.1'), installed: () => (done ? 'v1.3.3' : null), models: () => list, start: () => true, stop: () => 0 };
+  const api = { cards: () => cards, app_update: () => (done ? 'v0.2.0' : null), app_version: () => 'v0.1.2', latest: () => ({ version: window.STILL || 'v1.3.3' }), previous: () => (window.STILL ? 'v1.3.3' : 'v1.3.2.1'), installed: () => (done ? 'v1.3.3' : null), models: () => list, start: () => true, stop: () => 0 };
   window.__TAURI__ = { core: { invoke: async (c) => api[c]() }, event: { listen: (n, f) => { on[n] = f; } }, dialog: { open: async () => file } };
   const click = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(t)).click();
   const scenes = [

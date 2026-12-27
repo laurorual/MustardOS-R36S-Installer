@@ -40,7 +40,7 @@ enum Task {
     App,
 }
 
-/// The error, and where the operation's log is.
+/// The error, and where the log is.
 #[derive(Clone, serde::Serialize)]
 struct Failed {
     #[serde(flatten)]
@@ -168,7 +168,7 @@ fn start(app: AppHandle, job: State<Job>, task: Task, zone: i32) -> bool {
     true
 }
 
-/// The first lines of the log: what was asked. No volume names nor device
+/// The operation's first lines in the log: what was asked. No volume names nor device
 /// paths: those can be personal.
 fn describe(app: &AppHandle, task: &Task, log: &mut Log) {
     let (what, card, file) = match task {

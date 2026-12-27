@@ -52,7 +52,7 @@ mod android {
         place: Option<String>,
     }
 
-    /// The operation's log, empty; its place; the phone and its Android.
+    /// The operations' log, to read and write; its place; the phone and its Android.
     pub fn report(app: &AppHandle, name: &str) -> (Option<std::fs::File>, Option<String>, String) {
         match app.state::<Kotlin>().0.run_mobile_plugin::<Report>("report", json!({ "name": name })) {
             // detachFd() here too

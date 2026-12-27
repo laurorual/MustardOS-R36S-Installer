@@ -95,7 +95,7 @@ class ReaderPlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve(JSObject().put("fd", fd))
   }
 
-  /** The operation's log, empty. In Downloads; before Android 10 that needs a
+  /** The operations' log, to read and write. In Downloads; before Android 10 that needs a
    *  permission, so there it is in the app's own folder. */
   @Command
   fun report(invoke: Invoke) {
@@ -112,7 +112,7 @@ class ReaderPlugin(private val activity: Activity) : Plugin(activity) {
 
   private fun inOwnFolder(name: String): Pair<ParcelFileDescriptor, String> {
     val file = File(activity.getExternalFilesDir(null) ?: activity.filesDir, name)
-    val mode = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
+    val mode = ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE
     return Pair(ParcelFileDescriptor.open(file, mode), file.path)
   }
 
@@ -121,17 +121,17 @@ class ReaderPlugin(private val activity: Activity) : Plugin(activity) {
   private fun inDownloads(name: String): Pair<ParcelFileDescriptor, String> {
     val store = activity.contentResolver
     val all = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-    fun empty(uri: Uri) = store.openFileDescriptor(uri, "wt") ?: throw FileNotFoundException(name)
+    fun opened(uri: Uri) = store.openFileDescriptor(uri, "rw") ?: throw FileNotFoundException(name)
     val old = store.query(all, arrayOf(MediaStore.Downloads._ID), "${MediaStore.Downloads.OWNER_PACKAGE_NAME} = ?", arrayOf(activity.packageName), null)
       ?.use { if (it.moveToFirst()) Uri.withAppendedPath(all, it.getString(0)) else null }
     var uri = old
-    var file = try { old?.let(::empty) } catch (e: Exception) { store.delete(old!!, null, null); null }
+    var file = try { old?.let(::opened) } catch (e: Exception) { store.delete(old!!, null, null); null }
     if (file == null) {
       val values = ContentValues()
       values.put(MediaStore.Downloads.DISPLAY_NAME, name)
       values.put(MediaStore.Downloads.MIME_TYPE, "text/plain")
       uri = store.insert(all, values) ?: throw FileNotFoundException(name)
-      file = empty(uri)
+      file = opened(uri)
     }
     // the name may have got a number: another copy of this app left its own
     val place = store.query(uri!!, arrayOf(MediaStore.Downloads.RELATIVE_PATH, MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.DATA), null, null, null)
