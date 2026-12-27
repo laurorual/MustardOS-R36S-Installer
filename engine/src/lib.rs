@@ -13,6 +13,7 @@ pub mod image;
 pub mod model;
 pub mod ops;
 pub mod release;
+pub mod report;
 pub mod scsi;
 pub mod system;
 pub mod tidy;

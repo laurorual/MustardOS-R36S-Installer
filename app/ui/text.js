@@ -28,6 +28,7 @@ const TEXTS = {
     doneRestore: 'The previous version is back. Take the card out and turn the console on with it.',
     clone: 'On the first start the screen may stay black for about a minute. Don\'t press anything and keep headphones unplugged.',
     windows: 'If Windows offers to format the card, answer no.', again: 'Another card', failed: 'It didn\'t work', retry: 'Try again', details: 'Details',
+    log: 'If you ask for help, attach the log of this attempt: {v}',
     e: {
       'card-too-small': 'This card is too small. Use one of 8 GB or more.', 'not-our-card': 'This card can\'t be updated. Install from scratch instead.',
       'not-our-image': 'This file is not a MustardOS R36S image. It must end in .img.xz.', 'image-damaged': 'The file is damaged. Download it again.',
@@ -67,6 +68,7 @@ const TEXTS = {
     doneRestore: 'A versão anterior voltou. Tire o cartão e ligue o console com ele.',
     clone: 'No primeiro início a tela pode ficar preta por cerca de um minuto. Não aperte nada e deixe o fone desconectado.',
     windows: 'Se o Windows oferecer formatar o cartão, responda não.', again: 'Outro cartão', failed: 'Não deu certo', retry: 'Tentar de novo', details: 'Detalhes',
+    log: 'Se for pedir ajuda, anexe o log desta tentativa: {v}',
     e: {
       'card-too-small': 'Este cartão é pequeno demais. Use um de 8 GB ou mais.', 'not-our-card': 'Este cartão não pode ser atualizado. Instale do zero.',
       'not-our-image': 'Este arquivo não é uma imagem do MustardOS R36S. Ele termina em .img.xz.', 'image-damaged': 'O arquivo está danificado. Baixe de novo.',

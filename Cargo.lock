@@ -2055,7 +2055,7 @@ dependencies = [
 
 [[package]]
 name = "mustardos-r36s-installer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "r36s-card",
  "serde",
@@ -2064,6 +2064,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2636,7 +2637,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "r36s-card"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ext4-view",
  "fatfs",

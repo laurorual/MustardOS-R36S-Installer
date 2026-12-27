@@ -44,6 +44,15 @@ have it back, put the card in again and choose **Go back**.
 No internet, or you want another version? "Use a file I already
 downloaded" takes the `.img.xz` file of any release.
 
+## It didn't work?
+
+The app writes a log of its last operation: `MustardOS-R36S-Installer-log.txt`,
+in your Downloads folder (on Android 8 and 9 the error screen says where).
+Attach it when you [open an issue](https://github.com/laurorual/MustardOS-R36S-Installer/issues).
+It has the versions of the app, the system and the image, the card, each step
+and the error; no folder names, volume names or serial numbers. The next
+operation starts it again.
+
 ## More
 
 [How it works, and building it](docs/BUILDING.md) · Licence:

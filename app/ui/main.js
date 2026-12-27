@@ -171,7 +171,7 @@ async function start(task) {
   const box = el('div', 'bar'); box.append(bar);
   cancel = links([T.cancel, () => { invoke('stop'); stage.textContent = T.stopping; cancel.style.visibility = 'hidden'; }]);
   draw('work', null, stage, percent, box, hint, cancel);
-  if (!await invoke('start', { task })) home(true);
+  if (!await invoke('start', { task, zone: -new Date().getTimezoneOffset() })) home(true);
 }
 listen('progress', ({ payload: p }) => {
   if (S.at !== 'work' || stage.textContent === T.stopping) return;
@@ -198,7 +198,8 @@ function finished() {
 listen('failed', ({ payload: e }) => { if (e.code === 'cancelled') home(true); else failed(e, () => home(true)); });
 function failed(e, next) {
   const more = el('details'); more.append(el('summary', '', T.details), el('code', '', `${e.code}: ${e.detail}`));
-  draw('failed', () => failed(e, next), el('h2', '', T.failed), el('p', 'bad', T.e[e.code] || String(e.detail || e)), el('button', 'main', T.retry, next), more);
+  draw('failed', () => failed(e, next), el('h2', '', T.failed), el('p', 'bad', T.e[e.code] || String(e.detail || e)), el('button', 'main', T.retry, next),
+    e.log && el('p', 'soft', say(T.log, e.log)), more);
 }
 
 // 6. The app itself: looked for when it opens, and with the round arrow.

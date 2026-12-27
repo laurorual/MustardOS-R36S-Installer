@@ -2,4 +2,5 @@
 /dist/
 /target/
 /app/gen/schemas/
+/app/.android/
 .kotlin/

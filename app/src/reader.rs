@@ -45,6 +45,25 @@ mod android {
         Ok(())
     }
 
+    #[derive(Deserialize)]
+    struct Report {
+        system: String,
+        fd: Option<i32>,
+        place: Option<String>,
+    }
+
+    /// The operation's log, empty; its place; the phone and its Android.
+    pub fn report(app: &AppHandle, name: &str) -> (Option<std::fs::File>, Option<String>, String) {
+        match app.state::<Kotlin>().0.run_mobile_plugin::<Report>("report", json!({ "name": name })) {
+            // detachFd() here too
+            Ok(r) => (r.fd.map(|fd| unsafe { OwnedFd::from_raw_fd(fd) }.into()), r.place, r.system),
+            Err(e) => {
+                eprintln!("no log: {e}"); // logcat
+                (None, None, "Android".into())
+            }
+        }
+    }
+
     pub fn install(app: &AppHandle, apk: &std::path::Path) -> Result<()> {
         let r = app.state::<Kotlin>().0.run_mobile_plugin::<serde_json::Value>("install", json!({ "path": apk }));
         r.map(|_| ()).map_err(|e| Error::new(Code::LocalIo, e))
@@ -56,7 +75,7 @@ mod android {
 }
 
 #[cfg(target_os = "android")]
-pub use android::install;
+pub use android::{install, report};
 
 pub fn init() -> TauriPlugin<Wry> {
     let b = Builder::new("reader");

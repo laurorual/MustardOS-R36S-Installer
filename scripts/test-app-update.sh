@@ -7,7 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 t=$PWD/.cache/update/linux
 if [ -z "${NESTED:-}" ]; then
-    rm -rf "$t" || { sleep 2; rm -rf "$t"; }; mkdir -p "$t/home/.config"
+    rm -rf "$t" || { sleep 2; rm -rf "$t"; }; mkdir -p "$t/home/.config" "$t/home/Downloads"
+    echo 'XDG_DOWNLOAD_DIR="$HOME/Downloads"' > "$t/home/.config/user-dirs.dirs"
     # only this nested session lets xdotool click without asking
     printf '[Xwayland]\nXwaylandEisNoPrompt=true\n' > "$t/home/.config/kwinrc"
     cp .cache/update/old/*.AppImage "$t/Installer.AppImage"
@@ -17,7 +18,7 @@ if [ -z "${NESTED:-}" ]; then
     grep -h GET "$t/http.log" || true
     cmp "$t/Installer.AppImage" .cache/update/new/*.AppImage && echo "replaced by the newer one"
     find "$t" -maxdepth 1 -type f; find "$t/home" -name 'app-v*'
-    cat "$t/running"
+    cat "$t/running" "$t"/home/Downloads/*-log.txt
     exit
 fi
 [ "$DISPLAY" != "$OUTER" ] || { echo "not the nested display"; exit 1; }
@@ -26,7 +27,7 @@ unset XDG_CACHE_HOME XDG_DATA_HOME XDG_CONFIG_HOME
 shot() { spectacle -b -n -f -o "$t/$1.png" > /dev/null 2>&1; }
 "$t/Installer.AppImage" > "$t/app.log" 2>&1 &
 sleep 8; shot 1
-read -r x y < <(tr , ' ' <<< "${CLICK:-280,277}")
+read -r x y < <(tr , ' ' <<< "${CLICK:-280,333}")
 xdotool mousemove "$x" "$y" sleep 1 mousemove_relative 3 2 sleep 0.5 mousedown 1 sleep 0.1 mouseup 1 sleep 0.5
 shot 2
 sleep 12; shot 3
